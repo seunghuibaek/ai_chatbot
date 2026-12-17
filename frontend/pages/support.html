@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a href="../index.html.backup" class="navbar-brand">
+      <div class="brand-icon"><i class="fas fa-city"></i></div>
+      <div class="brand-text">
+      </div>
+    </a>
+    <div class="d-none d-lg-flex align-items-center gap-1">
+      <a class="nav-link" href="../index.html.backup">AI 검색</a>
+      <a class="nav-link active" href="support.html">지원사업</a>
+      <a class="nav-link" href="store-analysis.html">점포 분석</a>
+      <a class="nav-link" href="education.html">교육</a>
+      <a class="nav-link" href="marketing.html">홍보</a>
+      <a class="nav-link" href="business-plan.html">사업계획서</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div style="width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <i class="fas fa-hand-holding-usd"></i>
+      </div>
+      <div>
+        <h1 class="mb-0">지원사업 AI 맞춤 추천</h1>
+        <p class="mb-0">업종·업태를 입력하면 적합한 지원사업을 자동 추천합니다</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-content">
+  <div class="container">
+    <div class="row g-4">
+      <!-- 입력 폼 -->
+      <div class="col-lg-5">
+        <div class="form-card sticky-top" style="top:80px">
+          <h5 class="fw-bold mb-4"><i class="fas fa-clipboard-list me-2 text-primary"></i>사업자 정보 입력</h5>
+
+          <div class="mb-3">
+            <label class="form-label">업종 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="business_type"
+              placeholder="예: 음식점, 카페, 의류점, 편의점">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">업태 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="business_category"
+              placeholder="예: 한식, 일식, 소매업, 서비스업">
+          </div>
+
+
+          <div class="mb-4">
+            <label class="form-label">필요사항 <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="needs" rows="3"
+              placeholder="예: 창업 초기 자금이 필요합니다 / 교육 지원을 받고 싶습니다 / 시설 개선이 필요합니다"></textarea>
+          </div>
+
+          <button class="btn btn-primary w-100 py-2" onclick="getRecommendation()">
+            <i class="fas fa-magic me-2"></i>맞춤 지원사업 추천받기
+          </button>
+
+          <p class="text-muted mt-2" style="font-size:.78rem;text-align:center">
+            <i class="fas fa-shield-alt me-1"></i>사업자등록번호 등 개인정보를 저장하지 않습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 결과 -->
+      <div class="col-lg-7">
+        <div id="result-area">
+          <!-- 현재 운영 중인 지원사업 목록 -->
+          <div class="mb-3">
+            <h6 class="fw-bold mb-3"><i class="fas fa-list me-2 text-success"></i>현재 운영 중인 지원사업</h6>
+            <div id="programs-list">
+              <div class="text-center py-3 text-muted" style="font-size:.85rem">
+                <div class="loading-dots justify-content-center mb-2">
+                  <span></span><span></span><span></span>
+                </div>
+                불러오는 중...
+              </div>
+            </div>
+          </div>
+
+          <div id="recommendation-result"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer mt-5">
+  <div class="container">
+    <div class="footer-bottom d-flex justify-content-between flex-wrap gap-2">
+      <a href="../index.html.backup" style="color:rgba(255,255,255,.6)">← 메인으로 돌아가기</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/chat-widget.js"></script>
+<script>
+function safeDesc(desc) {
+  if (!desc) return '';
+  return desc.replace(/<[^>]*>/g, '').trim().slice(0, 200) || '';
+}
+
+function renderAttachLinks(attachUrl) {
+  if (!attachUrl) return '';
+  const links = attachUrl.split('\n')
+    .map(line => line.trim()).filter(Boolean)
+    .map(line => {
+      const idx = line.indexOf('|');
+      if (idx === -1) return `<a href="${line}" target="_blank" style="color:#64748b"><i class="fas fa-paperclip me-1"></i>${line}</a>`;
+      const name = line.slice(0, idx).trim();
+      const url  = line.slice(idx + 1).trim();
+      return `<a href="${url}" target="_blank" style="color:#64748b"><i class="fas fa-paperclip me-1"></i>${name}</a>`;
+    });
+  if (!links.length) return '';
+  return `<div class="d-flex flex-wrap gap-2 mt-1" style="font-size:.75rem">${links.join('')}</div>`;
+}
+
+const CATEGORY_COLORS = {
+  '지역': '#1B5FC5', '경기도': '#10B981', '중앙부처': '#F59E0B', '유관기관': '#8B5CF6'
+};
+
+async function loadPrograms() {
+  try {
+    const data = await API.supportPrograms();
+    const list = document.getElementById('programs-list');
+    if (!data.programs?.length) {
+      list.innerHTML = '<p class="text-muted" style="font-size:.85rem">등록된 지원사업이 없습니다.</p>';
+      return;
+    }
+    list.innerHTML = data.programs.map(p => {
+      const color = CATEGORY_COLORS[p.category] || '#94A3B8';
+      const sbizBadge = p.pbanc_sn
+        ? `<span style="font-size:.65rem;background:#EFF6FF;color:#1B5FC5;border:1px solid #BFDBFE;
+            padding:.1rem .4rem;border-radius:4px;white-space:nowrap">소진공</span>`
+        : '';
+      return `
+      <div class="d-flex align-items-start gap-3 p-3 mb-2 rounded-3 border bg-white" style="font-size:.84rem">
+        <span style="background:${color}20;color:${color};
+          font-size:.7rem;font-weight:700;padding:.2rem .55rem;border-radius:6px;white-space:nowrap;margin-top:.1rem">
+          ${p.category || '기타'}
+        </span>
+        <div style="flex:1">
+          <div class="fw-bold d-flex align-items-center gap-1 flex-wrap">
+            ${p.title}
+            ${sbizBadge}
+          </div>
+          <div class="text-muted mt-1">${safeDesc(p.description)}</div>
+          <div class="d-flex flex-wrap gap-3 mt-1" style="font-size:.78rem;color:#64748b">
+            ${p.support_amount ? `<span><i class="fas fa-won-sign me-1"></i>${p.support_amount}</span>` : ''}
+            ${p.application_period ? `<span><i class="fas fa-calendar me-1"></i>${p.application_period}</span>` : ''}
+            ${(p.apply_url || p.source_url) ? `<a href="${p.apply_url || p.source_url}" target="_blank" style="color:var(--primary)"><i class="fas fa-external-link-alt me-1"></i>신청하기</a>` : ''}
+          </div>
+          ${renderAttachLinks(p.attach_url)}
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    document.getElementById('programs-list').innerHTML = '<p class="text-muted" style="font-size:.85rem">지원사업 목록을 불러오지 못했습니다.</p>';
+  }
+}
+
+async function getRecommendation() {
+  const bt = document.getElementById('business_type').value.trim();
+  const bc = document.getElementById('business_category').value.trim();
+  const needs = document.getElementById('needs').value.trim();
+
+  if (!bt || !bc || !needs) {
+    alert('업종, 업태, 필요사항을 모두 입력해주세요.');
+    return;
+  }
+
+  const resultDiv = document.getElementById('recommendation-result');
+  showLoading(resultDiv);
+
+  try {
+    const data = await API.supportRecommend({
+      business_type: bt,
+      business_category: bc,
+      location: document.getElementById('location').value,
+      needs
+    });
+    resultDiv.innerHTML = `
+      <div class="mt-2">
+        <h6 class="fw-bold mb-3"><i class="fas fa-magic me-2 text-primary"></i>AI 맞춤 추천 결과</h6>
+        ${buildResultCard(data.answer, data.conversation_id)}
+      </div>`;
+    resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    showError(resultDiv, err.message);
+  }
+}
+
+loadPrograms();
+</script>
+</body>
+</html>

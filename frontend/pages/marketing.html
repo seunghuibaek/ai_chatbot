@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a href="../index.html.backup" class="navbar-brand">
+      <div class="brand-icon"><i class="fas fa-city"></i></div>
+      <div class="brand-text">
+      </div>
+    </a>
+    <div class="d-none d-lg-flex align-items-center gap-1">
+      <a class="nav-link" href="../index.html.backup">AI 검색</a>
+      <a class="nav-link" href="support.html">지원사업</a>
+      <a class="nav-link" href="store-analysis.html">점포 분석</a>
+      <a class="nav-link" href="education.html">교육</a>
+      <a class="nav-link active" href="marketing.html">홍보</a>
+      <a class="nav-link" href="business-plan.html">사업계획서</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero" style="background:linear-gradient(135deg,#831843,#EC4899)">
+  <div class="container">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div style="width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <i class="fas fa-bullhorn"></i>
+      </div>
+      <div>
+        <h1 class="mb-0">AI 홍보콘텐츠 자동 생성</h1>
+        <p class="mb-0">SNS 문구·카드뉴스·이벤트 홍보문을 AI가 즉시 작성합니다</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-content">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="form-card sticky-top" style="top:80px">
+          <h5 class="fw-bold mb-4"><i class="fas fa-pen me-2" style="color:#EC4899"></i>가게 정보 입력</h5>
+
+          <!-- 콘텐츠 유형 선택 -->
+          <div class="mb-3">
+            <label class="form-label">콘텐츠 유형 <span class="text-danger">*</span></label>
+            <div class="d-flex flex-wrap gap-2">
+              <label class="content-type-label">
+                <input type="radio" name="content_type" value="sns" checked>
+                <span>📱 SNS 홍보문구</span>
+              </label>
+              <label class="content-type-label">
+                <input type="radio" name="content_type" value="card_news">
+                <span>🗂️ 카드뉴스</span>
+              </label>
+              <label class="content-type-label">
+                <input type="radio" name="content_type" value="event">
+                <span>🎉 이벤트 홍보</span>
+              </label>
+              <label class="content-type-label">
+                <input type="radio" name="content_type" value="hashtag">
+                <span>#️⃣ 해시태그</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">상호명 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="store_name" placeholder="예: 행궁동 된장찌개">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">업종 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="store_type" placeholder="예: 한식당, 카페, 의류점">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">주요 타겟 고객</label>
+            <input type="text" class="form-control" id="target"
+              placeholder="예: 20-30대 직장인, 가족 단위 고객">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">가게 특징·강점</label>
+            <textarea class="form-control" id="special_feature" rows="3"
+              placeholder="예: 30년 전통 된장 레시피, 직접 만든 두부, 넓은 주차공간"></textarea>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">이벤트·프로모션 (있다면)</label>
+            <textarea class="form-control" id="promotion" rows="2"
+              placeholder="예: 첫 방문 고객 10% 할인, 5월 가정의 달 가족세트 특가"></textarea>
+          </div>
+
+          <button class="btn btn-danger w-100 py-2 fw-bold" style="background:linear-gradient(135deg,#831843,#EC4899);border:none" onclick="generateMarketing()">
+            <i class="fas fa-magic me-2"></i>홍보콘텐츠 생성하기
+          </button>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div id="marketing-result">
+          <div class="text-center py-5">
+            <div style="font-size:3rem;margin-bottom:1rem">✍️</div>
+            <h5 class="text-muted">가게 정보를 입력하고</h5>
+            <p class="text-muted" style="font-size:.88rem">콘텐츠 유형을 선택 후 생성 버튼을 누르면<br>AI가 즉시 홍보콘텐츠를 작성합니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer mt-5">
+  <div class="container">
+    <div class="footer-bottom d-flex justify-content-between">
+      <a href="../index.html.backup" style="color:rgba(255,255,255,.6)">← 메인으로</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/chat-widget.js"></script>
+<style>
+.content-type-label { cursor: pointer; }
+.content-type-label input { display: none; }
+.content-type-label span {
+  display: inline-block;
+  padding: .35rem .8rem;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: .82rem;
+  font-weight: 500;
+  transition: all .2s;
+}
+.content-type-label input:checked + span {
+  border-color: #EC4899;
+  background: rgba(236,72,153,.1);
+  color: #BE185D;
+}
+</style>
+<script>
+async function generateMarketing() {
+  const name = document.getElementById('store_name').value.trim();
+  const type = document.getElementById('store_type').value.trim();
+  if (!name || !type) { alert('상호명과 업종을 입력해주세요.'); return; }
+
+  const contentType = document.querySelector('input[name="content_type"]:checked').value;
+  const resultDiv = document.getElementById('marketing-result');
+  showLoading(resultDiv);
+
+  try {
+    const data = await API.generateMarketing({
+      store_name: name,
+      store_type: type,
+      content_type: contentType,
+      target: document.getElementById('target').value.trim(),
+      special_feature: document.getElementById('special_feature').value.trim(),
+      promotion: document.getElementById('promotion').value.trim()
+    });
+    const typeLabels = { sns:'SNS 홍보문구', card_news:'카드뉴스', event:'이벤트 홍보', hashtag:'해시태그' };
+    resultDiv.innerHTML = `
+      <h6 class="fw-bold mb-3"><i class="fas fa-magic me-2" style="color:#EC4899"></i>${typeLabels[contentType]||''} 생성 결과</h6>
+      ${buildResultCard(data.content, data.conversation_id)}`;
+    resultDiv.scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    showError(resultDiv, err.message);
+  }
+}
+</script>
+</body>
+</html>

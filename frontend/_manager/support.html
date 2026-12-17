@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지원사업 관리 - 관리자</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title"></div>
+      <div class="topbar-actions"><div class="topbar-time"></div></div>
+    </header>
+    <div class="page-body">
+
+      <!-- URL 스크래핑 -->
+      <div class="admin-table-wrap mb-3">
+        <div class="table-header" style="border-bottom:none;padding-bottom:.5rem">
+          <div class="table-title"><i class="fas fa-robot me-2 text-primary"></i>공고 URL 등록 (AI 자동 추출)</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap px-1 pb-3">
+          <input type="url" id="scrape-url" class="admin-input flex-grow-1"
+            placeholder="https://sscf2016.or.kr/entry_view.do?... 또는 임의의 공고 상세 페이지 URL"
+            style="min-width:300px;font-size:.84rem">
+          <button class="btn-sm-primary" id="scrape-btn" onclick="scrapeUrl()">
+            <i class="fas fa-robot me-1"></i>등록
+          </button>
+        </div>
+        <div style="font-size:.76rem;color:var(--text-light);padding:0 .25rem .4rem">
+          공고 상세 페이지 URL을 입력하면 AI가 제목·기간을 자동으로 추출하여 등록합니다. 사이트 제한 없이 임의의 URL 사용 가능합니다.
+        </div>
+        <div id="scrape-msg" style="font-size:.83rem;padding:0 .25rem .5rem;display:none"></div>
+      </div>
+
+      <!-- 지원사업 목록 -->
+      <div class="admin-table-wrap">
+        <div class="table-header">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="table-title"><i class="fas fa-list me-2 text-primary"></i>등록된 지원사업</div>
+            <input type="text" id="filter-search" class="admin-input" placeholder="제목 검색"
+              style="width:180px;font-size:.83rem" onkeydown="if(event.key==='Enter')filterList()">
+            <button class="btn-sm-outline" style="font-size:.8rem" onclick="filterList()">
+              <i class="fas fa-search me-1"></i>검색
+            </button>
+          </div>
+          <span id="total-count" style="font-size:.82rem;color:var(--text-light)"></span>
+        </div>
+
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width:40px">No</th>
+              <th>공고명</th>
+              <th style="width:110px">소관기관</th>
+              <th style="width:80px">분야(대)</th>
+              <th style="width:110px">신청기간</th>
+              <th style="width:110px">등록일자</th>
+              <th style="width:55px">상태</th>
+              <th style="width:90px">관리</th>
+            </tr>
+          </thead>
+          <tbody id="support-tbody">
+            <tr><td colspan="8" class="text-center py-3 text-muted">불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 수정 모달 -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal-box" style="max-width:640px;max-height:90vh;overflow-y:auto">
+    <div class="modal-header">
+      <h5>지원사업 수정</h5>
+      <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <input type="hidden" id="edit-id">
+
+    <div class="mb-3">
+      <label class="form-label-sm">공고명 <span class="text-danger">*</span></label>
+      <input type="text" id="f-title" class="admin-input w-100">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label-sm">소관기관</label>
+        <input type="text" id="f-org" class="admin-input w-100">
+      </div>
+      <div class="col-6">
+        <label class="form-label-sm">사업수행기관</label>
+        <input type="text" id="f-executor" class="admin-input w-100">
+      </div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label-sm">지원분야(대)</label>
+        <input type="text" id="f-category" class="admin-input w-100">
+      </div>
+      <div class="col-6">
+        <label class="form-label-sm">지원분야(중)</label>
+        <input type="text" id="f-industry" class="admin-input w-100">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">지원대상</label>
+      <input type="text" id="f-target" class="admin-input w-100">
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">신청기간</label>
+      <input type="text" id="f-period" class="admin-input w-100" placeholder="예: 2026-05-01 ~ 2026-06-30">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label-sm">지원금액</label>
+        <input type="text" id="f-amount" class="admin-input w-100">
+      </div>
+      <div class="col-6">
+        <label class="form-label-sm">신청방법</label>
+        <input type="text" id="f-method" class="admin-input w-100">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">신청 URL</label>
+      <input type="url" id="f-url" class="admin-input w-100">
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">문의처</label>
+      <input type="text" id="f-contact" class="admin-input w-100">
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">공고 내용</label>
+      <textarea id="f-desc" class="admin-input w-100" rows="5"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">첨부파일 URL</label>
+      <textarea id="f-attach" class="admin-input w-100" rows="3" placeholder="파일명|URL 형식, 여러 개는 줄바꿈으로 구분&#10;예) 모집공고.pdf|https://...&#10;    안내문.hwp|https://..."></textarea>
+    </div>
+    <div class="mb-3 d-flex align-items-center gap-2">
+      <input type="checkbox" id="f-active" class="form-check-input" style="width:16px;height:16px">
+      <label for="f-active" style="font-size:.84rem;font-weight:600;margin:0">활성화 (공개)</label>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="closeModal()">취소</button>
+      <button class="btn-sm-primary" onclick="saveProgram()">
+        <i class="fas fa-save me-1"></i>저장
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<style>
+  .form-label-sm { font-size:.84rem; font-weight:600; display:block; margin-bottom:.3rem; }
+  .badge-active   { background:#dcfce7;color:#166534;font-size:.72rem;padding:.15rem .45rem;border-radius:4px;font-weight:600 }
+  .badge-inactive { background:#f1f5f9;color:#64748b;font-size:.72rem;padding:.15rem .45rem;border-radius:4px;font-weight:600 }
+  #scrape-btn.loading { opacity:.7;pointer-events:none }
+</style>
+<script>
+initAdminLayout('support', '지원사업 관리', 'sbiz24 URL 등록 및 저장 데이터 관리');
+
+let allPrograms = [];
+
+async function loadList() {
+  const tbody = document.getElementById('support-tbody');
+  tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3 text-muted">불러오는 중...</td></tr>`;
+  try {
+    const data = await API.admin.supportPrograms();
+    allPrograms = data.programs || [];
+    renderList(allPrograms);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center py-3 text-danger">${escHtml(e.message)}</td></tr>`;
+  }
+}
+
+function filterList() {
+  const q = document.getElementById('filter-search').value.trim().toLowerCase();
+  const filtered = q ? allPrograms.filter(p => p.title?.toLowerCase().includes(q) || p.organization?.toLowerCase().includes(q)) : allPrograms;
+  renderList(filtered);
+}
+
+function renderList(programs) {
+  const tbody = document.getElementById('support-tbody');
+  document.getElementById('total-count').textContent = `총 ${programs.length}건`;
+  if (!programs.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">등록된 지원사업이 없습니다.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = programs.map((p, i) => `
+    <tr>
+      <td style="font-size:.8rem;color:var(--text-light)">${i + 1}</td>
+      <td>
+        <div style="font-size:.85rem;font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(p.title || '')}">
+          ${escHtml(p.title || '-')}
+          ${p.title === '[수동 입력 필요]' ? `<span style="font-size:.65rem;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;padding:.1rem .4rem;border-radius:4px;margin-left:4px">수동입력 필요</span>` : p.pbanc_sn?.startsWith('SOJINGONG_') ? `<span style="font-size:.65rem;background:#EFF6FF;color:#1B5FC5;border:1px solid #BFDBFE;padding:.1rem .4rem;border-radius:4px;margin-left:4px">소진공</span>` : p.pbanc_sn ? `<span style="font-size:.65rem;background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0;padding:.1rem .4rem;border-radius:4px;margin-left:4px">유관기관</span>` : ''}
+        </div>
+        ${(p.apply_url || p.source_url) ? `<a href="${escHtml(p.apply_url || p.source_url)}" target="_blank" style="font-size:.72rem;color:var(--primary)">원본 보기 →</a>` : ''}
+      </td>
+      <td style="font-size:.8rem">${escHtml(p.organization || '-')}</td>
+      <td style="font-size:.8rem">${escHtml(p.category || '-')}</td>
+      <td style="font-size:.78rem;color:var(--text-light)">${escHtml(p.application_period || '-')}</td>
+      <td style="font-size:.78rem;color:var(--text-light)">${p.created_at ? p.created_at.slice(0, 10) : '-'}</td>
+      <td><span class="${p.is_active !== false ? 'badge-active' : 'badge-inactive'}">${p.is_active !== false ? '공개' : '비공개'}</span></td>
+      <td>
+        <div class="d-flex gap-1">
+          <button class="btn-icon" onclick="openModal(${p.id})" title="수정"><i class="fas fa-edit"></i></button>
+          <button class="btn-icon danger" onclick="deleteProgram(${p.id})" title="삭제"><i class="fas fa-trash"></i></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function scrapeUrl() {
+  const url = document.getElementById('scrape-url').value.trim();
+  const btn = document.getElementById('scrape-btn');
+  const msg = document.getElementById('scrape-msg');
+
+  msg.style.display = 'none';
+
+  if (!url) {
+    msg.style.display = 'block';
+    msg.className = 'text-danger';
+    msg.innerHTML = `<i class="fas fa-exclamation-circle me-1"></i>URL을 입력해주세요.`;
+    return;
+  }
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    msg.style.display = 'block';
+    msg.className = 'text-danger';
+    msg.innerHTML = `<i class="fas fa-exclamation-circle me-1"></i>http:// 또는 https://로 시작하는 URL을 입력해주세요.`;
+    return;
+  }
+
+  btn.classList.add('loading');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>AI 분석 중...';
+
+  try {
+    const res = await API.admin.scrapePage(url);
+    const p = res.program;
+    document.getElementById('scrape-url').value = '';
+    await loadList();
+    msg.style.display = 'block';
+    if (res.status === 'partial') {
+      msg.className = 'text-warning';
+      msg.innerHTML = `<i class="fas fa-exclamation-triangle me-1"></i>자동 추출 실패: ${escHtml(res.detail)}<br>URL이 저장되었습니다. <button onclick="openModal(${p.id})" class="btn-sm-outline" style="font-size:.78rem;padding:.1rem .5rem;margin-left:.4rem">수동 입력하기</button>`;
+    } else {
+      const action = res.status === 'created' ? '신규 등록' : '업데이트';
+      msg.className = 'text-success';
+      msg.innerHTML = `<i class="fas fa-check-circle me-1"></i>${action} 완료: <strong>${escHtml(p.title)}</strong>${p.application_period ? ` (${escHtml(p.application_period)})` : ''}`;
+    }
+  } catch (e) {
+    msg.style.display = 'block';
+    msg.className = 'text-danger';
+    msg.innerHTML = `<i class="fas fa-exclamation-circle me-1"></i>${escHtml(e.message)}`;
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="fas fa-robot me-1"></i>등록';
+  }
+}
+
+function openModal(id) {
+  const p = allPrograms.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('edit-id').value     = p.id;
+  document.getElementById('f-title').value     = p.title || '';
+  document.getElementById('f-org').value       = p.organization || '';
+  document.getElementById('f-executor').value  = p.project_executor || '';
+  document.getElementById('f-category').value  = p.category || '';
+  document.getElementById('f-industry').value  = p.industry_type || '';
+  document.getElementById('f-target').value    = p.target_type || '';
+  document.getElementById('f-period').value    = p.application_period || '';
+  document.getElementById('f-amount').value    = p.support_amount || '';
+  document.getElementById('f-method').value    = p.application_method || '';
+  document.getElementById('f-url').value       = p.apply_url || p.source_url || '';
+  document.getElementById('f-contact').value   = p.contact_info || '';
+  document.getElementById('f-desc').value      = (p.description || '').replace(/<[^>]*>/g, '');
+  document.getElementById('f-attach').value    = p.attach_url || '';
+  document.getElementById('f-active').checked  = p.is_active !== false;
+  document.getElementById('edit-modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('edit-modal').classList.remove('active');
+}
+
+async function saveProgram() {
+  const id = document.getElementById('edit-id').value;
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { showToast('공고명을 입력해주세요.', 'error'); return; }
+
+  const payload = {
+    title,
+    organization:       document.getElementById('f-org').value.trim()      || null,
+    project_executor:   document.getElementById('f-executor').value.trim() || null,
+    category:           document.getElementById('f-category').value.trim() || null,
+    industry_type:      document.getElementById('f-industry').value.trim() || null,
+    target_type:        document.getElementById('f-target').value.trim()   || null,
+    application_period: document.getElementById('f-period').value.trim()   || null,
+    support_amount:     document.getElementById('f-amount').value.trim()   || null,
+    application_method: document.getElementById('f-method').value.trim()   || null,
+    apply_url:          document.getElementById('f-url').value.trim()      || null,
+    contact_info:       document.getElementById('f-contact').value.trim()  || null,
+    description:        document.getElementById('f-desc').value.trim()     || null,
+    attach_url:         document.getElementById('f-attach').value.trim()   || null,
+    is_active:          document.getElementById('f-active').checked,
+  };
+
+  try {
+    await API.admin.updateSupport(id, payload);
+    showToast('저장되었습니다.');
+    closeModal();
+    loadList();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function deleteProgram(id) {
+  if (!confirm('이 지원사업을 삭제하시겠습니까?')) return;
+  try {
+    await API.admin.deleteSupport(id);
+    showToast('삭제되었습니다.');
+    loadList();
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+loadList();
+</script>
+</body>
+</html>

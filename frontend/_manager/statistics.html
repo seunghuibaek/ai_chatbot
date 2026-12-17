@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>통계 - 관리자</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title"></div>
+      <div class="topbar-actions">
+        <div class="topbar-time"></div>
+        <div class="d-flex gap-1">
+          <button class="btn-sm-outline period-btn active" data-period="week" onclick="setPeriod('week',this)">7일</button>
+          <button class="btn-sm-outline period-btn" data-period="month" onclick="setPeriod('month',this)">30일</button>
+          <button class="btn-sm-outline period-btn" data-period="year" onclick="setPeriod('year',this)">1년</button>
+        </div>
+      </div>
+    </header>
+    <div class="page-body" id="page-body">
+      <div class="text-center py-5 text-muted">불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<style>
+  .period-btn.active, .usage-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .stat-mini { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
+  .stat-mini .val { font-size: 1.5rem; font-weight: 800; }
+  .stat-mini .lbl { font-size: .78rem; color: var(--text-mid); }
+</style>
+<script>
+initAdminLayout('statistics', '통계', '서비스 이용 현황 분석');
+let charts = {};
+let currentPeriod = 'week';
+let usageTab = 'daily';
+let usageData = {};
+
+// 기간 지정 조회 (KST 기준 날짜, 기본값: 최근 30일)
+const toInputDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+let customRange = { start: toInputDate(new Date(Date.now() - 29 * 86400000)), end: toInputDate(new Date()), unit: 'day', rows: [], total: null };
+
+async function loadCustomRange() {
+  const start = document.getElementById('range-start').value;
+  const end = document.getElementById('range-end').value;
+  const unit = document.getElementById('range-unit').value;
+  if (!start || !end) { alert('시작일과 종료일을 선택하세요.'); return; }
+  if (start > end) { alert('시작일이 종료일보다 늦을 수 없습니다.'); return; }
+  customRange = { ...customRange, start, end, unit };
+  try {
+    const r = await API.admin.usageRange(start, end, unit);
+    customRange.rows = r.rows;
+    customRange.total = r.total;
+    usageData.custom = r.rows;
+    renderUsage();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function setPeriod(period, btn) {
+  currentPeriod = period;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadStats(period);
+}
+
+async function loadStats(period = 'week') {
+  try {
+    const d = await API.admin.stats(period);
+    renderStats(d);
+  } catch (e) {
+    document.getElementById('page-body').innerHTML = `<div class="text-center py-5 text-danger">${e.message}</div>`;
+  }
+}
+
+function renderStats(d) {
+  const totalInq = d.trend.reduce((s, r) => s + r.total, 0);
+  const totalFaq = d.trend.reduce((s, r) => s + (r.faq_count || 0), 0);
+  const faqRate = totalInq ? Math.round(totalFaq / totalInq * 100) : 0;
+  const likes = d.feedback?.like || 0;
+  const dislikes = d.feedback?.dislike || 0;
+  const totalFb = likes + dislikes;
+  const satRate = totalFb ? Math.round(likes / totalFb * 100) : 0;
+  const totalTokens = d.api_stats.reduce((s, r) => s + r.total_tokens, 0);
+
+  document.getElementById('page-body').innerHTML = `
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-mini"><div class="val text-primary">${totalInq.toLocaleString()}</div><div class="lbl">총 문의 수</div></div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-mini"><div class="val text-success">${faqRate}%</div><div class="lbl">FAQ 활용률</div></div>
+      </div>
+      <!-- 만족도 미사용으로 주석처리
+      <div class="col-6 col-md-3">
+        <div class="stat-mini"><div class="val text-warning">${satRate}%</div><div class="lbl">만족도</div></div>
+      </div>
+      -->
+      <div class="col-6 col-md-3">
+        <div class="stat-mini"><div class="val text-purple" style="color:#8B5CF6">${totalTokens.toLocaleString()}</div><div class="lbl">총 API 토큰 (${{ week: '7일', month: '30일', year: '1년' }[currentPeriod]})</div></div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-mini"><div class="val" style="color:#0EA5E9">${(d.unique_ip_count || 0).toLocaleString()}</div><div class="lbl">접속 고유 IP 수</div></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-12">
+        <div class="admin-card">
+          <div class="card-header"><h6><i class="fas fa-chart-line me-2 text-primary"></i>기간별 문의 추이</h6></div>
+          <div class="card-body">
+            <div style="height:220px"><canvas id="trend-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <!-- 만족도 미사용으로 주석처리
+      <div class="col-lg-4">
+        <div class="admin-card">
+          <div class="card-header"><h6><i class="fas fa-smile me-2 text-warning"></i>만족도 분석</h6></div>
+          <div class="card-body d-flex align-items-center">
+            <div style="height:200px;width:100%"><canvas id="feedback-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      -->
+    </div>
+
+    <!-- Token / User usage tabs -->
+    <div class="admin-card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-coins me-2" style="color:#8B5CF6"></i>토큰 사용량 · 질문 수</h6>
+        <div class="d-flex gap-1">
+          <button class="btn-sm-outline usage-tab ${usageTab==='yearly'?'active':''}" data-tab="yearly" onclick="setUsageTab('yearly')">연별</button>
+          <button class="btn-sm-outline usage-tab ${usageTab==='monthly'?'active':''}" data-tab="monthly" onclick="setUsageTab('monthly')">월별</button>
+          <button class="btn-sm-outline usage-tab ${usageTab==='daily'?'active':''}" data-tab="daily" onclick="setUsageTab('daily')">일별</button>
+          <button class="btn-sm-outline usage-tab ${usageTab==='custom'?'active':''}" data-tab="custom" onclick="setUsageTab('custom')">기간 지정</button>
+          <button class="btn-sm-outline ms-2" onclick="exportUsage()" title="현재 표를 엑셀로 저장"><i class="fas fa-file-excel me-1" style="color:#1D6F42"></i>엑셀</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="custom-range" class="d-flex flex-wrap align-items-center gap-2 mb-3" style="display:${usageTab==='custom'?'flex':'none'} !important">
+          <input type="date" id="range-start" class="form-control form-control-sm" style="width:auto" value="${customRange.start}">
+          <span class="text-muted">~</span>
+          <input type="date" id="range-end" class="form-control form-control-sm" style="width:auto" value="${customRange.end}">
+          <select id="range-unit" class="form-select form-select-sm" style="width:auto">
+            <option value="day" ${customRange.unit==='day'?'selected':''}>일 단위</option>
+            <option value="month" ${customRange.unit==='month'?'selected':''}>월 단위</option>
+          </select>
+          <button class="btn-sm-outline" onclick="loadCustomRange()"><i class="fas fa-search me-1"></i>조회</button>
+          <span id="range-summary" class="ms-2" style="font-size:.83rem;color:var(--text-mid)"></span>
+        </div>
+        <div style="height:240px"><canvas id="usage-chart"></canvas></div>
+        <div class="table-responsive mt-3" style="max-height:240px;overflow-y:auto">
+          <table class="admin-table" id="usage-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-6">
+        <div class="admin-card">
+          <div class="card-header"><h6><i class="fas fa-th-large me-2 text-primary"></i>서비스별 이용 현황</h6></div>
+          <div class="card-body">
+            <div style="height:200px"><canvas id="service-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="admin-card">
+          <div class="card-header"><h6><i class="fas fa-microchip me-2 text-purple" style="color:#8B5CF6"></i>API 사용량 (${{ week: '최근 7일', month: '최근 30일', year: '최근 1년' }[currentPeriod]})</h6></div>
+          <div class="card-body p-0">
+            <table class="admin-table">
+              <thead><tr><th>서비스</th><th style="text-align:right">호출 수</th><th style="text-align:right">총 토큰</th><th style="text-align:right">평균</th></tr></thead>
+              <tbody>
+                ${d.api_stats.length ? d.api_stats.map(r => `
+                  <tr>
+                    <td>${serviceTypeBadge(r.service)}</td>
+                    <td style="text-align:right;font-size:.83rem">${r.calls.toLocaleString()}</td>
+                    <td style="text-align:right;font-size:.83rem">${r.total_tokens.toLocaleString()}</td>
+                    <td style="text-align:right;font-size:.83rem">${r.avg_tokens.toLocaleString()}</td>
+                  </tr>`).join('')
+                  : '<tr><td colspan="4" class="text-center py-3 text-muted" style="font-size:.83rem">데이터 없음</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top FAQs & Top IPs -->
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="admin-card h-100">
+          <div class="card-header"><h6><i class="fas fa-fire me-2 text-warning"></i>인기 FAQ TOP 10</h6></div>
+          <div class="card-body p-0">
+            <table class="admin-table">
+              <thead><tr><th>순위</th><th>질문</th><th style="text-align:right">조회수</th></tr></thead>
+              <tbody>
+                ${d.top_faqs.map((f, i) => `
+                  <tr>
+                    <td style="font-size:.8rem;color:${i<3?'#F59E0B':'var(--text-light)'};font-weight:${i<3?700:400}">${i+1}</td>
+                    <td style="font-size:.85rem">${escHtml(f.question)}</td>
+                    <td style="text-align:right"><span class="badge-faq">${f.hit_count ?? 0}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="admin-card h-100">
+          <div class="card-header"><h6><i class="fas fa-network-wired me-2" style="color:#0EA5E9"></i>접속 IP TOP 10</h6></div>
+          <div class="card-body p-0">
+            <table class="admin-table">
+              <thead><tr><th>순위</th><th>IP 주소</th><th style="text-align:right">문의 수</th></tr></thead>
+              <tbody>
+                ${(d.top_ips && d.top_ips.length) ? d.top_ips.map((r, i) => `
+                  <tr>
+                    <td style="font-size:.8rem;color:${i<3?'#0EA5E9':'var(--text-light)'};font-weight:${i<3?700:400}">${i+1}</td>
+                    <td style="font-size:.85rem;font-family:monospace">${escHtml(r.ip)}</td>
+                    <td style="text-align:right"><span class="badge-faq">${r.count}</span></td>
+                  </tr>`).join('')
+                  : '<tr><td colspan="3" class="text-center py-3 text-muted" style="font-size:.83rem">데이터 없음</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  usageData = { ...(d.usage || {}), custom: customRange.rows };
+  renderTrend(d.trend);
+  renderFeedback(d.feedback);
+  renderService(d.service_distribution);
+  renderUsage();
+}
+
+async function exportUsage() {
+  try {
+    // 기간 지정 탭은 마지막으로 조회한 조건(표에 보이는 값)으로 내려받음
+    await API.admin.exportUsage(usageTab, customRange.start, customRange.end, customRange.unit);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function setUsageTab(tab) {
+  usageTab = tab;
+  document.querySelectorAll('.usage-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  const box = document.getElementById('custom-range');
+  if (box) box.style.setProperty('display', tab === 'custom' ? 'flex' : 'none', 'important');
+  if (tab === 'custom' && !customRange.total) loadCustomRange();
+  else renderUsage();
+}
+
+function renderUsage() {
+  const ctx = document.getElementById('usage-chart');
+  if (!ctx) return;
+  const rows = usageData[usageTab] || [];
+  const isDay = usageTab === 'daily' || (usageTab === 'custom' && customRange.unit === 'day');
+  const label = p => isDay ? p.slice(5) : p;
+  const sum = document.getElementById('range-summary');
+  if (sum) sum.textContent = (usageTab === 'custom' && customRange.total)
+    ? `합계 — 토큰 ${customRange.total.tokens.toLocaleString()} · 호출 ${customRange.total.calls.toLocaleString()} · 질문 ${customRange.total.users.toLocaleString()}`
+    : '';
+
+  if (charts.usage) charts.usage.destroy();
+  charts.usage = new Chart(ctx, {
+    data: {
+      labels: rows.map(r => label(r.period)),
+      datasets: [
+        { type: 'bar', label: '토큰', data: rows.map(r => r.tokens), backgroundColor: 'rgba(139,92,246,.7)', borderRadius: 4, yAxisID: 'y' },
+        { type: 'line', label: '질문 수', data: rows.map(r => r.users), borderColor: '#0EA5E9', backgroundColor: '#0EA5E9', tension: .3, yAxisID: 'y1' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+      scales: {
+        y: { beginAtZero: true, position: 'left', title: { display: true, text: '토큰' } },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: '질문' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  document.getElementById('usage-table').innerHTML = `
+    <thead><tr><th>${usageTab === 'custom' ? (customRange.unit === 'month' ? '월' : '일자') : { yearly: '연도', monthly: '월', daily: '일자' }[usageTab]}</th>
+      <th style="text-align:right">토큰</th><th style="text-align:right">호출 수</th><th style="text-align:right">질문 수</th></tr></thead>
+    <tbody>${rows.length ? [...rows].reverse().map(r => `
+      <tr><td style="font-size:.83rem">${r.period}</td>
+        <td style="text-align:right;font-size:.83rem">${r.tokens.toLocaleString()}</td>
+        <td style="text-align:right;font-size:.83rem">${r.calls.toLocaleString()}</td>
+        <td style="text-align:right;font-size:.83rem">${r.users.toLocaleString()}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="text-center py-3 text-muted" style="font-size:.83rem">데이터 없음</td></tr>'}</tbody>`;
+}
+
+function renderTrend(data) {
+  const ctx = document.getElementById('trend-chart');
+  if (!ctx) return;
+  if (charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.period.slice(-5)),
+      datasets: [
+        { label: '전체 문의', data: data.map(d => d.total), backgroundColor: 'rgba(27,95,197,.7)', borderRadius: 4 },
+        { label: 'FAQ 활용', data: data.map(d => d.faq_count || 0), backgroundColor: 'rgba(16,185,129,.7)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } }
+    }
+  });
+}
+
+function renderFeedback(data) {
+  const ctx = document.getElementById('feedback-chart');
+  if (!ctx) return;
+  if (charts.fb) charts.fb.destroy();
+  const likes = data?.like || 0, dislikes = data?.dislike || 0;
+  if (!likes && !dislikes) return;
+  charts.fb = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['좋아요', '아쉬워요'],
+      datasets: [{ data: [likes, dislikes], backgroundColor: ['#10B981','#EF4444'], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }, cutout: '65%' }
+  });
+}
+
+function renderService(data) {
+  const ctx = document.getElementById('service-chart');
+  if (!ctx || !data.length) return;
+  if (charts.svc) charts.svc.destroy();
+  const labels = { chat:'채팅', search:'검색', support:'지원사업', store_analysis:'점포분석', marketing:'홍보', business_plan:'사업계획서' };
+  const COLORS = ['#1B5FC5','#10B981','#F59E0B','#8B5CF6','#EC4899','#EF4444'];
+  charts.svc = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => labels[d.type] || d.type),
+      datasets: [{ data: data.map(d => d.count), backgroundColor: COLORS, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } }
+    }
+  });
+}
+
+loadStats();
+</script>
+</body>
+</html>

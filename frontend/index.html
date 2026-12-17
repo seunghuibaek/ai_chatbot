@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 허브</title>
+  <meta name="description" content="AI 기반 종합 지원 플랫폼 - 자연어 검색, 지원사업 추천, 점포 분석">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a href="index.html" class="navbar-brand">
+      <div class="brand-icon"><i class="fas fa-city"></i></div>
+      <div class="brand-text">
+        <span class="title">AI 허브</span>
+        <span class="subtitle">AI Hub</span>
+      </div>
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto align-items-center gap-1">
+        <li class="nav-item"><a class="nav-link active" href="index.html"><i class="fas fa-search me-1"></i>AI 검색</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/support.html"><i class="fas fa-hand-holding-usd me-1"></i>지원사업</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/store-analysis.html"><i class="fas fa-store me-1"></i>점포 분석</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/education.html"><i class="fas fa-graduation-cap me-1"></i>교육</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/marketing.html"><i class="fas fa-bullhorn me-1"></i>홍보</a></li>
+        <li class="nav-item"><a class="nav-link" href="pages/business-plan.html"><i class="fas fa-file-alt me-1"></i>사업계획서</a></li>
+        <li class="nav-item ms-2"><a class="btn btn-primary btn-sm px-3" href="_manager/login.html">관리자</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+  <div class="container position-relative" style="z-index:1">
+    <div class="row">
+      <div class="col-lg-9">
+        <div class="hero-badge"><i class="fas fa-robot"></i> Powered by Google Gemini AI</div>
+        <h1>소상공인이 묻고<br><span>AI가 즉시 답합니다</span></h1>
+        <p>공공·언론·연구자료 기반으로 신뢰할 수 있는 정보를<br>자연어로 쉽게 검색하세요.</p>
+
+        <div class="search-box">
+          <span class="search-prefix">공공·언론·연구자료 기준</span>
+          <input type="text" id="search-input" placeholder="예: 행궁동 주변 상권 특징 분석해줘"
+            onkeydown="if(event.key==='Enter') doSearch()">
+          <button class="btn-search" onclick="doSearch()">
+            <i class="fas fa-search"></i> AI 검색
+          </button>
+        </div>
+
+        <div class="search-examples">
+          <span class="search-tag" onclick="setQuery('최저임금 인상이 소상공인에 미치는 영향')">
+            💰 최저임금 영향
+          </span>
+          <span class="search-tag" onclick="setQuery('1인 카페 창업 성공 사례')">
+            ☕ 카페 창업 사례
+          </span>
+        </div>
+
+        <div id="search-result" style="display:none;margin-top:1.5rem;max-width:720px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Services Section -->
+<section class="services-section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge"><i class="fas fa-th-large"></i> 주요 서비스</div>
+      <h2>AI 지원 서비스</h2>
+      <p>비회원으로 이용 가능하며 개인정보를 저장하지 않습니다.</p>
+    </div>
+
+    <div class="row g-3">
+      <!-- 1. 자연어 검색 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="#search-input" class="service-card" style="--card-color:#1B5FC5;--icon-bg:rgba(27,95,197,.1)"
+          onclick="document.getElementById('search-input').focus(); return false;">
+          <div class="service-icon"><i class="fas fa-search"></i></div>
+          <h3>AI 자연어 검색</h3>
+          <p>공공·언론·연구자료를 기반으로 자연어로 검색할 수 있습니다.</p>
+          <div class="service-tags">
+            <span class="service-tag">상권 분석</span>
+            <span class="service-tag">트렌드 조사</span>
+            <span class="service-tag">정책 정보</span>
+          </div>
+          <div class="service-link">검색 시작 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+
+      <!-- 2. 지원사업 추천 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="pages/support.html" class="service-card" style="--card-color:#10B981;--icon-bg:rgba(16,185,129,.1)">
+          <div class="service-icon"><i class="fas fa-hand-holding-usd"></i></div>
+          <h3>지원사업 AI 추천</h3>
+          <p>업종·업태를 입력하면 중앙부처·경기도의 맞춤형 지원사업을 자동으로 추천합니다.</p>
+          <div class="service-tags">
+            <span class="service-tag">중앙부처</span>
+            <span class="service-tag">경기도</span>
+          </div>
+          <div class="service-link">추천 받기 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+
+      <!-- 3. 점포 분석 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="pages/store-analysis.html" class="service-card" style="--card-color:#F59E0B;--icon-bg:rgba(245,158,11,.1)">
+          <div class="service-icon"><i class="fas fa-store"></i></div>
+          <h3>AI 점포 분석</h3>
+          <p>네이버 플레이스 리뷰·평점·키워드를 분석하여 강점·개선사항·홍보 전략을 자동으로 제안합니다.</p>
+          <div class="service-tags">
+            <span class="service-tag">리뷰 분석</span>
+            <span class="service-tag">강점/약점</span>
+            <span class="service-tag">홍보 전략</span>
+          </div>
+          <div class="service-link">분석 시작 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+
+      <!-- 4. 교육 콘텐츠 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="pages/education.html" class="service-card" style="--card-color:#8B5CF6;--icon-bg:rgba(139,92,246,.1)">
+          <div class="service-icon"><i class="fas fa-graduation-cap"></i></div>
+          <h3>온라인 교육 콘텐츠</h3>
+          <p>AI 활용법, SNS 홍보, 고객관리, 세무·노무 등 소상공인 실무에 필요한 교육 콘텐츠를 제공합니다.</p>
+          <div class="service-tags">
+            <span class="service-tag">AI 활용</span>
+            <span class="service-tag">SNS 홍보</span>
+            <span class="service-tag">세무·노무</span>
+          </div>
+          <div class="service-link">콘텐츠 보기 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+
+      <!-- 5. 홍보 콘텐츠 생성 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="pages/marketing.html" class="service-card" style="--card-color:#EC4899;--icon-bg:rgba(236,72,153,.1)">
+          <div class="service-icon"><i class="fas fa-bullhorn"></i></div>
+          <h3>AI 홍보콘텐츠 생성</h3>
+          <p>SNS 홍보문구·카드뉴스·해시태그·이벤트 홍보문을 AI가 자동으로 작성해드립니다.</p>
+          <div class="service-tags">
+            <span class="service-tag">SNS 문구</span>
+            <span class="service-tag">카드뉴스</span>
+            <span class="service-tag">해시태그</span>
+          </div>
+          <div class="service-link">콘텐츠 만들기 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+
+      <!-- 6. 사업계획서 -->
+      <div class="col-lg-4 col-md-6">
+        <a href="pages/business-plan.html" class="service-card" style="--card-color:#EF4444;--icon-bg:rgba(239,68,68,.1)">
+          <div class="service-icon"><i class="fas fa-file-alt"></i></div>
+          <h3>사업계획서 작성 지원</h3>
+          <p>공모사업 신청용 사업계획서를 AI가 자동으로 작성합니다. 간단한 정보 입력만으로 초안 완성.</p>
+          <div class="service-tags">
+            <span class="service-tag">공모사업</span>
+            <span class="service-tag">지원신청</span>
+            <span class="service-tag">자동 작성</span>
+          </div>
+          <div class="service-link">작성 시작 <i class="fas fa-arrow-right"></i></div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="how-section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge"><i class="fas fa-info-circle"></i> 이용 방법</div>
+      <h2>3단계로 간편하게 이용하세요</h2>
+      <p>회원가입 없이, 개인정보 입력 없이 바로 이용할 수 있습니다.</p>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h4>서비스 선택</h4>
+          <p>필요한 서비스를<br>선택하세요</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h4>간단 입력</h4>
+          <p>업종·업태 또는<br>궁금한 사항을 입력하세요</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h4>AI 결과 확인</h4>
+          <p>즉각적인 AI 분석<br>결과를 확인하세요</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key features -->
+    <div class="row mt-4 g-3 justify-content-center">
+      <div class="col-auto">
+        <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill border" style="font-size:.85rem">
+          <i class="fas fa-shield-alt text-primary"></i>
+          <span>개인정보 저장 없음</span>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill border" style="font-size:.85rem">
+          <i class="fas fa-user-slash text-primary"></i>
+          <span>비회원 이용 가능</span>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill border" style="font-size:.85rem">
+          <i class="fas fa-mobile-alt text-primary"></i>
+          <span>모바일 최적화</span>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill border" style="font-size:.85rem">
+          <i class="fas fa-bolt text-primary"></i>
+          <span>즉시 AI 응답</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+  <div class="container">
+    <h2>지금 바로 시작해보세요</h2>
+    <p>AI 도우미가 항상 함께합니다.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      <a href="pages/support.html" class="btn btn-light btn-lg px-4 fw-bold" style="border-radius:12px">
+        <i class="fas fa-hand-holding-usd me-2"></i>지원사업 추천 받기
+      </a>
+      <a href="pages/marketing.html" class="btn btn-outline-light btn-lg px-4 fw-bold" style="border-radius:12px">
+        <i class="fas fa-bullhorn me-2"></i>홍보문구 만들기
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="footer-brand">
+          <div class="title">AI 허브</div>
+          <p>소상공인의 성장을 응원하는 AI 기반 종합 지원 플랫폼</p>
+        </div>
+        <div style="font-size:.78rem;color:rgba(255,255,255,.4)">
+          Powered by Google Gemini AI
+        </div>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6>서비스</h6>
+        <a href="index.html">AI 자연어 검색</a>
+        <a href="pages/support.html">지원사업 추천</a>
+        <a href="pages/store-analysis.html">점포 분석</a>
+        <a href="pages/education.html">교육 콘텐츠</a>
+      </div>
+      <div class="col-lg-2 col-6">
+        <h6>더보기</h6>
+        <a href="pages/marketing.html">홍보콘텐츠 생성</a>
+        <a href="pages/business-plan.html">사업계획서</a>
+        <a href="_manager/login.html">관리자</a>
+      </div>
+      <div class="col-lg-4">
+        <h6>문의</h6>
+        <div style="font-size:.82rem">
+          <div class="mt-1"><i class="fas fa-clock me-2"></i>평일 09:00 ~ 18:00</div>
+        </div>
+      </div>
+    </div>
+    <hr class="footer-divider">
+    <div class="footer-bottom d-flex justify-content-between flex-wrap gap-2">
+      <span>본 서비스는 비회원 기반으로 개인정보를 수집하지 않습니다.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/chat-widget.js"></script>
+<script>
+  function setQuery(text) {
+    document.getElementById('search-input').value = text;
+    document.getElementById('search-input').focus();
+  }
+
+  let _searchAbort = null;
+
+  async function doSearch() {
+    const query = document.getElementById('search-input').value.trim();
+    if (!query) return;
+
+    // 이전 요청 취소
+    if (_searchAbort) { _searchAbort.abort(); }
+    _searchAbort = new AbortController();
+
+    const searchBtn = document.querySelector('.btn-search');
+    const resultDiv = document.getElementById('search-result');
+
+    searchBtn.disabled = true;
+    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 검색 중';
+    resultDiv.style.display = 'block';
+    showLoading(resultDiv);
+
+    const timeoutId = setTimeout(() => { if (_searchAbort) _searchAbort.abort(); }, 35000);
+
+    try {
+      const resp = await fetch('/api/search/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, session_id: API.getSessionId(), ai_model: 'gemini' }),
+        signal: _searchAbort.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: '검색 실패' }));
+        showError(resultDiv, err.detail || '검색 중 오류가 발생했습니다.');
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      let fullText = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n');
+        buf = parts.pop();  // 마지막 불완전 청크 보존
+
+        for (const part of parts) {
+          for (const line of part.split('\n')) {
+            if (!line.startsWith('data: ')) continue;
+            const raw = line.slice(6).trim();
+            if (!raw || raw === '[DONE]') continue;
+
+            let evt;
+            try { evt = JSON.parse(raw); } catch { continue; }
+
+            if (evt.type === 'chunk') {
+              fullText += evt.text;
+              resultDiv.innerHTML = `
+                <div class="ai-result">
+                  <div class="ai-result-header"><span class="ai-badge">✦ AI 답변</span></div>
+                  <div class="ai-result-body">${renderMarkdown(fullText)}<span class="typing-cursor" style="display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:text-bottom;animation:blink .8s step-end infinite"></span></div>
+                </div>`;
+            } else if (evt.type === 'done') {
+              // final_text: 그라운딩 메타데이터로 상세 URL을 복원한 최종본 (있으면 우선 사용)
+              resultDiv.innerHTML = buildResultCard(evt.final_text || fullText, evt.conversation_id, evt.used_faq);
+            } else if (evt.type === 'error') {
+              showError(resultDiv, evt.message || '검색 중 오류가 발생했습니다.');
+            }
+          }
+        }
+      }
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        // 새 검색으로 취소된 경우 기존 결과 유지; 타임아웃인 경우 에러 표시
+        if (!fullText) {
+          showError(resultDiv, '응답 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.');
+        }
+      } else {
+        showError(resultDiv, err.message || '검색 중 오류가 발생했습니다.');
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      searchBtn.disabled = false;
+      searchBtn.innerHTML = '<i class="fas fa-search"></i> AI 검색';
+      _searchAbort = null;
+    }
+  }
+</script>
+</body>
+</html>

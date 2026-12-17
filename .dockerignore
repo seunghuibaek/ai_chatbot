@@ -1,0 +1,13 @@
+.git
+.gitignore
+*.md
+
+backend/.env
+backend/venv/
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+
+.claude/
+.vscode/
+.idea/

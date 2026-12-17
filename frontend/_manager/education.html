@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교육 콘텐츠 관리 - 관리자</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title"></div>
+      <div class="topbar-actions"><div class="topbar-time"></div></div>
+    </header>
+    <div class="page-body">
+
+      <!-- 툴바 -->
+      <div class="admin-table-wrap">
+        <div class="table-header">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="table-title"><i class="fas fa-graduation-cap me-2 text-primary"></i>교육 콘텐츠 목록</div>
+            <select id="filter-category" class="admin-input" style="width:auto;font-size:.83rem" onchange="loadList(1)">
+              <option value="">전체 카테고리</option>
+              <option value="AI활용법">AI활용법</option>
+              <option value="SNS홍보">SNS홍보</option>
+              <option value="고객관리">고객관리</option>
+              <option value="세무·노무">세무·노무</option>
+            </select>
+            <input type="text" id="filter-search" class="admin-input" placeholder="제목 검색" style="width:180px;font-size:.83rem"
+              onkeydown="if(event.key==='Enter')loadList(1)">
+            <button class="btn-sm-outline" style="font-size:.8rem" onclick="loadList(1)">
+              <i class="fas fa-search me-1"></i>검색
+            </button>
+          </div>
+          <button class="btn-sm-primary" onclick="openModal()">
+            <i class="fas fa-plus me-1"></i>콘텐츠 등록
+          </button>
+        </div>
+
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width:40px">No</th>
+              <th>제목</th>
+              <th style="width:90px">카테고리</th>
+              <th style="width:80px">유형</th>
+              <th style="width:70px">강사</th>
+              <th style="width:55px">시간</th>
+              <th style="width:55px">조회</th>
+              <th style="width:55px">상태</th>
+              <th style="width:90px">등록일</th>
+              <th style="width:90px">관리</th>
+            </tr>
+          </thead>
+          <tbody id="edu-tbody">
+            <tr><td colspan="10" class="text-center py-3 text-muted">불러오는 중...</td></tr>
+          </tbody>
+        </table>
+        <div id="pagination"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 등록/수정 모달 -->
+<div class="modal-overlay" id="edu-modal">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-header">
+      <h5 id="modal-title">교육 콘텐츠 등록</h5>
+      <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <input type="hidden" id="edit-id">
+
+    <div class="mb-3">
+      <label class="form-label-sm">제목 <span class="text-danger">*</span></label>
+      <input type="text" id="f-title" class="admin-input w-100" placeholder="강의 제목을 입력하세요">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label-sm">카테고리</label>
+        <select id="f-category" class="admin-input w-100">
+          <option value="">선택 안 함</option>
+          <option value="AI활용법">AI활용법</option>
+          <option value="SNS홍보">SNS홍보</option>
+          <option value="고객관리">고객관리</option>
+          <option value="세무·노무">세무·노무</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <label class="form-label-sm">콘텐츠 유형</label>
+        <select id="f-content-type" class="admin-input w-100">
+          <option value="">선택 안 함</option>
+          <option value="video">영상 (video)</option>
+          <option value="card_news">카드뉴스 (card_news)</option>
+          <option value="short_form">숏폼 (short_form)</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">설명</label>
+      <textarea id="f-description" class="admin-input w-100" rows="2" placeholder="강의 요약 설명"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">콘텐츠 URL</label>
+      <input type="url" id="f-url" class="admin-input w-100" placeholder="https://youtu.be/... 또는 외부 링크">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label-sm">강사명</label>
+        <input type="text" id="f-instructor" class="admin-input w-100" placeholder="강사 이름">
+      </div>
+      <div class="col-6">
+        <label class="form-label-sm">강의 시간 (분)</label>
+        <input type="number" id="f-duration" class="admin-input w-100" placeholder="예: 30" min="1">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label-sm">썸네일 URL</label>
+      <input type="url" id="f-thumbnail" class="admin-input w-100" placeholder="이미지 URL (없으면 자동 아이콘 표시)">
+    </div>
+    <div class="mb-3 d-flex align-items-center gap-2">
+      <input type="checkbox" id="f-active" class="form-check-input" checked style="width:16px;height:16px">
+      <label for="f-active" style="font-size:.84rem;font-weight:600;margin:0">활성화 (공개)</label>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="closeModal()">취소</button>
+      <button class="btn-sm-primary" onclick="saveContent()">
+        <i class="fas fa-save me-1"></i><span id="save-btn-text">등록</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<style>
+  .form-label-sm { font-size:.84rem; font-weight:600; display:block; margin-bottom:.3rem; }
+</style>
+<script>
+initAdminLayout('education', '교육 콘텐츠 관리', '소상공인 온라인 교육 콘텐츠 등록·수정·삭제');
+
+const CATEGORY_ICONS = { 'AI활용법': '🤖', 'SNS홍보': '📱', '고객관리': '👥', '세무·노무': '📊' };
+const TYPE_LABELS = { video: '영상', card_news: '카드뉴스', short_form: '숏폼' };
+
+let currentPage = 1;
+
+async function loadList(page = 1) {
+  currentPage = page;
+  const tbody = document.getElementById('edu-tbody');
+  const search = document.getElementById('filter-search').value.trim();
+  const category = document.getElementById('filter-category').value;
+
+  tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-muted">불러오는 중...</td></tr>`;
+  try {
+    const data = await API.admin.educationList(page, search, category);
+    if (!data.contents.length) {
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-muted">등록된 콘텐츠가 없습니다.</td></tr>`;
+      document.getElementById('pagination').innerHTML = '';
+      return;
+    }
+    const offset = (page - 1) * 20;
+    tbody.innerHTML = data.contents.map((c, i) => `
+      <tr>
+        <td style="font-size:.8rem;color:var(--text-light)">${offset + i + 1}</td>
+        <td>
+          <div style="font-size:.85rem;font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(c.title)}">
+            ${escHtml(c.title)}
+          </div>
+          ${c.content_url ? `<a href="${escHtml(c.content_url)}" target="_blank" style="font-size:.72rem;color:var(--primary)">링크 확인 →</a>` : ''}
+        </td>
+        <td style="font-size:.8rem">${c.category ? `${CATEGORY_ICONS[c.category]||''} ${escHtml(c.category)}` : '-'}</td>
+        <td style="font-size:.8rem">${TYPE_LABELS[c.content_type] || (c.content_type ? escHtml(c.content_type) : '-')}</td>
+        <td style="font-size:.8rem">${c.instructor ? escHtml(c.instructor) : '-'}</td>
+        <td style="font-size:.8rem">${c.duration_minutes ? c.duration_minutes + '분' : '-'}</td>
+        <td style="font-size:.8rem">${(c.view_count || 0).toLocaleString()}</td>
+        <td><span class="${c.is_active ? 'badge-active' : 'badge-inactive'}">${c.is_active ? '공개' : '비공개'}</span></td>
+        <td style="font-size:.75rem;color:var(--text-light)">${fmtDateShort(c.created_at)}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn-icon" onclick='openModal(${JSON.stringify(c)})' title="수정"><i class="fas fa-edit"></i></button>
+            <button class="btn-icon danger" onclick="deleteContent(${c.id})" title="삭제"><i class="fas fa-trash"></i></button>
+          </div>
+        </td>
+      </tr>`).join('');
+
+    document.getElementById('pagination').innerHTML =
+      buildPagination(data.total, page, 20, 'loadList');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-3 text-danger">${escHtml(e.message)}</td></tr>`;
+  }
+}
+
+function fmtDateShort(iso) {
+  if (!iso) return '-';
+  const s = /Z|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : iso + 'Z';
+  return new Date(s).toLocaleDateString('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: '2-digit', month: '2-digit', day: '2-digit'
+  });
+}
+
+function openModal(content = null) {
+  document.getElementById('edit-id').value = content ? content.id : '';
+  document.getElementById('modal-title').textContent = content ? '교육 콘텐츠 수정' : '교육 콘텐츠 등록';
+  document.getElementById('save-btn-text').textContent = content ? '저장' : '등록';
+
+  document.getElementById('f-title').value = content?.title || '';
+  document.getElementById('f-category').value = content?.category || '';
+  document.getElementById('f-content-type').value = content?.content_type || '';
+  document.getElementById('f-description').value = content?.description || '';
+  document.getElementById('f-url').value = content?.content_url || '';
+  document.getElementById('f-instructor').value = content?.instructor || '';
+  document.getElementById('f-duration').value = content?.duration_minutes || '';
+  document.getElementById('f-thumbnail').value = content?.thumbnail_url || '';
+  document.getElementById('f-active').checked = content ? content.is_active : true;
+
+  document.getElementById('edu-modal').classList.add('active');
+  document.getElementById('f-title').focus();
+}
+
+function closeModal() {
+  document.getElementById('edu-modal').classList.remove('active');
+}
+
+async function saveContent() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { showToast('제목을 입력해주세요.', 'error'); return; }
+
+  const payload = {
+    title,
+    category: document.getElementById('f-category').value || null,
+    content_type: document.getElementById('f-content-type').value || null,
+    description: document.getElementById('f-description').value.trim() || null,
+    content_url: document.getElementById('f-url').value.trim() || null,
+    instructor: document.getElementById('f-instructor').value.trim() || null,
+    duration_minutes: parseInt(document.getElementById('f-duration').value) || null,
+    thumbnail_url: document.getElementById('f-thumbnail').value.trim() || null,
+    is_active: document.getElementById('f-active').checked,
+  };
+
+  const editId = document.getElementById('edit-id').value;
+  try {
+    if (editId) {
+      await API.admin.updateEducation(editId, payload);
+      showToast('콘텐츠가 수정되었습니다.');
+    } else {
+      await API.admin.createEducation(payload);
+      showToast('콘텐츠가 등록되었습니다.');
+    }
+    closeModal();
+    loadList(currentPage);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function deleteContent(id) {
+  if (!confirm('이 콘텐츠를 삭제하시겠습니까?')) return;
+  try {
+    await API.admin.deleteEducation(id);
+    showToast('콘텐츠가 삭제되었습니다.');
+    loadList(currentPage);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+loadList(1);
+</script>
+</body>
+</html>

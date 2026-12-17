@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-box">
+    <div class="login-logo"><i class="fas fa-city"></i></div>
+    <h2>관리자 로그인</h2>
+
+    <form class="login-form" onsubmit="doLogin(event)">
+      <div class="form-group">
+        <label for="username">아이디</label>
+        <input type="text" id="username" class="login-input" placeholder="아이디를 입력하세요" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">비밀번호</label>
+        <div style="position:relative">
+          <input type="password" id="password" class="login-input" placeholder="비밀번호를 입력하세요" required autocomplete="current-password">
+          <button type="button" onclick="togglePw()" style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:#94A3B8;cursor:pointer;font-size:.9rem">
+            <i class="fas fa-eye" id="pw-icon"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="login-btn" id="login-btn">
+        <i class="fas fa-sign-in-alt me-2"></i>로그인
+      </button>
+      <div class="login-error" id="login-error"></div>
+    </form>
+
+    <div style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid #E2E8F0;text-align:center;font-size:.75rem;color:#94A3B8">
+      <i class="fas fa-shield-alt me-1"></i>
+      보안을 위해 사용 후 반드시 로그아웃 해주세요
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js"></script>
+<script>
+// 기존 토큰이 있으면 서버에서 유효성 확인 후 리다이렉트
+(function checkExistingToken() {
+  const token = localStorage.getItem('admin_token');
+  if (!token) return;
+  fetch('/api/admin/me', { headers: { 'Authorization': `Bearer ${token}` } })
+    .then(r => {
+      if (r.ok) {
+        window.location.href = 'dashboard.html';
+      } else {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_username');
+        localStorage.removeItem('admin_name');
+      }
+    })
+    .catch(() => {
+      localStorage.removeItem('admin_token');
+    });
+})();
+
+function togglePw() {
+  const pw = document.getElementById('password');
+  const icon = document.getElementById('pw-icon');
+  if (pw.type === 'password') {
+    pw.type = 'text'; icon.className = 'fas fa-eye-slash';
+  } else {
+    pw.type = 'password'; icon.className = 'fas fa-eye';
+  }
+}
+
+async function doLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>로그인 중...';
+
+  try {
+    const data = await API.admin.login(username, password);
+    localStorage.setItem('admin_token', data.token);
+    localStorage.setItem('admin_username', data.username);
+    localStorage.setItem('admin_name', data.name || data.username);
+    window.location.href = 'dashboard.html';
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i>로그인';
+  }
+}
+</script>
+</body>
+</html>

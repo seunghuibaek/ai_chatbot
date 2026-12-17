@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>설정 - 관리자</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/admin.css" rel="stylesheet">
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title"></div>
+      <div class="topbar-actions">
+        <div class="topbar-time"></div>
+      </div>
+    </header>
+    <div class="page-body">
+      <!-- Tab Nav -->
+      <ul class="nav nav-tabs mb-4" style="border-bottom:2px solid var(--border)">
+        <li class="nav-item">
+          <button class="nav-link active" onclick="showTab('users',this)" style="font-size:.88rem;font-weight:600">
+            <i class="fas fa-users me-1"></i>관리자 계정
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" onclick="showTab('ips',this)" style="font-size:.88rem;font-weight:600">
+            <i class="fas fa-shield-alt me-1"></i>IP 관리
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" onclick="showTab('password',this)" style="font-size:.88rem;font-weight:600">
+            <i class="fas fa-key me-1"></i>비밀번호 변경
+          </button>
+        </li>
+      </ul>
+
+      <!-- Users Tab -->
+      <div id="tab-users">
+        <div class="admin-table-wrap">
+          <div class="table-header">
+            <div class="table-title"><i class="fas fa-users me-2 text-primary"></i>관리자 계정 목록</div>
+            <button class="btn-sm-primary" onclick="openUserModal()"><i class="fas fa-plus me-1"></i>계정 추가</button>
+          </div>
+          <table class="admin-table">
+            <thead><tr><th>아이디</th><th>이름</th><th>상태</th><th>잠금</th><th>마지막 로그인</th><th>관리</th></tr></thead>
+            <tbody id="users-tbody"><tr><td colspan="6" class="text-center py-3 text-muted">불러오는 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- IPs Tab -->
+      <div id="tab-ips" style="display:none">
+        <div class="admin-table-wrap">
+          <div class="table-header">
+            <div>
+              <div class="table-title"><i class="fas fa-shield-alt me-2 text-primary"></i>허용 IP 관리</div>
+              <div style="font-size:.78rem;color:var(--text-light);margin-top:.2rem">
+                IP 제한 기능은 .env의 ADMIN_IP_RESTRICTION=True 설정 시 활성화됩니다.
+              </div>
+            </div>
+            <button class="btn-sm-primary" onclick="openIpModal()"><i class="fas fa-plus me-1"></i>IP 추가</button>
+          </div>
+          <table class="admin-table">
+            <thead><tr><th>IP 주소</th><th>설명</th><th>상태</th><th>등록일</th><th>관리</th></tr></thead>
+            <tbody id="ips-tbody"><tr><td colspan="5" class="text-center py-3 text-muted">불러오는 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Password Tab -->
+      <div id="tab-password" style="display:none">
+        <div class="admin-card" style="max-width:480px">
+          <div class="card-header"><h6><i class="fas fa-key me-2 text-primary"></i>비밀번호 변경</h6></div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">현재 비밀번호</label>
+              <input type="password" id="cur-pw" class="admin-input w-100" placeholder="현재 비밀번호">
+            </div>
+            <div class="mb-3">
+              <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">새 비밀번호</label>
+              <input type="password" id="new-pw" class="admin-input w-100" placeholder="새 비밀번호 (6자 이상)">
+            </div>
+            <div class="mb-4">
+              <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">새 비밀번호 확인</label>
+              <input type="password" id="new-pw2" class="admin-input w-100" placeholder="새 비밀번호 재입력">
+            </div>
+            <button class="btn-sm-primary" style="padding:.55rem 1.5rem" onclick="changePassword()">
+              <i class="fas fa-save me-1"></i>비밀번호 변경
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <h5>관리자 계정 추가</h5>
+      <button class="modal-close" onclick="document.getElementById('user-modal').classList.remove('active')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">아이디 <span style="color:red">*</span></label>
+      <input type="text" id="new-username" class="admin-input w-100" placeholder="영문, 숫자 (3자 이상)">
+    </div>
+    <div class="mb-3">
+      <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">이름</label>
+      <input type="text" id="new-name" class="admin-input w-100" placeholder="관리자 이름">
+    </div>
+    <div class="mb-3">
+      <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">비밀번호 <span style="color:red">*</span></label>
+      <input type="password" id="new-user-pw" class="admin-input w-100" placeholder="6자 이상">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="document.getElementById('user-modal').classList.remove('active')">취소</button>
+      <button class="btn-sm-primary" onclick="createUser()"><i class="fas fa-save me-1"></i>생성</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add IP Modal -->
+<div class="modal-overlay" id="ip-modal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <h5>IP 주소 추가</h5>
+      <button class="modal-close" onclick="document.getElementById('ip-modal').classList.remove('active')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mb-3">
+      <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">IP 주소 <span style="color:red">*</span></label>
+      <input type="text" id="new-ip" class="admin-input w-100" placeholder="예: 192.168.1.1">
+    </div>
+    <div class="mb-3">
+      <label style="font-size:.84rem;font-weight:600;display:block;margin-bottom:.4rem">설명</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm-outline" onclick="document.getElementById('ip-modal').classList.remove('active')">취소</button>
+      <button class="btn-sm-primary" onclick="addIP()"><i class="fas fa-save me-1"></i>추가</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<script>
+initAdminLayout('settings', '설정', '계정·IP·시스템 관리');
+
+function showTab(tab, btn) {
+  ['users','ips','password'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab === 'users') loadUsers();
+  if (tab === 'ips') loadIPs();
+}
+
+// ── Users ──
+async function loadUsers() {
+  const tbody = document.getElementById('users-tbody');
+  try {
+    const data = await API.admin.users();
+    tbody.innerHTML = data.users.map(u => `
+      <tr>
+        <td style="font-size:.85rem;font-weight:600">${escHtml(u.username)}</td>
+        <td style="font-size:.84rem">${escHtml(u.name || '-')}</td>
+        <td><span class="${u.is_active ? 'badge-active' : 'badge-inactive'}">${u.is_active ? '활성' : '비활성'}</span></td>
+        <td>${u.is_locked ? '<span class="badge-dislike">잠금</span>' : '<span class="badge-active">정상</span>'}</td>
+        <td style="font-size:.78rem;color:var(--text-light)">${fmtDate(u.last_login)}</td>
+        <td>
+          <div class="d-flex gap-1">
+            ${u.is_locked ? `<button class="btn-sm-outline" style="font-size:.75rem" onclick="unlockUser(${u.id})"><i class="fas fa-unlock me-1"></i>잠금해제</button>` : ''}
+            <button class="btn-sm-outline" style="font-size:.75rem" onclick="toggleActive(${u.id})">${u.is_active ? '비활성화' : '활성화'}</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center py-3 text-danger">${e.message}</td></tr>`;
+  }
+}
+
+function openUserModal() { document.getElementById('user-modal').classList.add('active'); }
+
+async function createUser() {
+  const u = document.getElementById('new-username').value.trim();
+  const p = document.getElementById('new-user-pw').value;
+  const n = document.getElementById('new-name').value.trim();
+  if (!u || !p) { showToast('아이디와 비밀번호를 입력해주세요.', 'error'); return; }
+  try {
+    await API.admin.createUser({ username: u, password: p, name: n || null });
+    showToast('계정이 생성되었습니다.');
+    document.getElementById('user-modal').classList.remove('active');
+    loadUsers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function unlockUser(id) {
+  try { await API.admin.unlockUser(id); showToast('잠금이 해제되었습니다.'); loadUsers(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function toggleActive(id) {
+  try { const d = await API.admin.toggleActive(id); showToast(d.message); loadUsers(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── IPs ──
+async function loadIPs() {
+  const tbody = document.getElementById('ips-tbody');
+  try {
+    const data = await API.admin.ips();
+    tbody.innerHTML = data.ips.length ? data.ips.map(ip => `
+      <tr>
+        <td style="font-size:.85rem;font-family:monospace">${escHtml(ip.ip_address)}</td>
+        <td style="font-size:.84rem">${escHtml(ip.description || '-')}</td>
+        <td><span class="${ip.is_active ? 'badge-active' : 'badge-inactive'}">${ip.is_active ? '허용' : '비허용'}</span></td>
+        <td style="font-size:.78rem;color:var(--text-light)">${fmtDate(ip.created_at)}</td>
+        <td><button class="btn-icon danger" onclick="deleteIP(${ip.id})"><i class="fas fa-trash"></i></button></td>
+      </tr>`).join('')
+      : '<tr><td colspan="5" class="text-center py-4 text-muted">등록된 IP가 없습니다.</td></tr>';
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center py-3 text-danger">${e.message}</td></tr>`;
+  }
+}
+
+function openIpModal() { document.getElementById('ip-modal').classList.add('active'); }
+
+async function addIP() {
+  const ip = document.getElementById('new-ip').value.trim();
+  const desc = document.getElementById('new-ip-desc').value.trim();
+  if (!ip) { showToast('IP 주소를 입력해주세요.', 'error'); return; }
+  try {
+    await API.admin.addIp(ip, desc || null);
+    showToast('IP가 등록되었습니다.');
+    document.getElementById('ip-modal').classList.remove('active');
+    loadIPs();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteIP(id) {
+  if (!confirm('이 IP를 삭제하시겠습니까?')) return;
+  try { await API.admin.deleteIp(id); showToast('IP가 삭제되었습니다.'); loadIPs(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── Password ──
+async function changePassword() {
+  const cur = document.getElementById('cur-pw').value;
+  const nw = document.getElementById('new-pw').value;
+  const nw2 = document.getElementById('new-pw2').value;
+  if (!cur || !nw) { showToast('모든 항목을 입력해주세요.', 'error'); return; }
+  if (nw !== nw2) { showToast('새 비밀번호가 일치하지 않습니다.', 'error'); return; }
+  if (nw.length < 6) { showToast('비밀번호는 6자 이상이어야 합니다.', 'error'); return; }
+  try {
+    await API.admin.changePassword(cur, nw);
+    showToast('비밀번호가 변경되었습니다. 다시 로그인해주세요.');
+    setTimeout(() => doLogout(), 2000);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+loadUsers();
+</script>
+</body>
+</html>

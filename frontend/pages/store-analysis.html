@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 점포 분석 - AI 허브</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+  <style>
+    .score-ring { position:relative; display:inline-flex; align-items:center; justify-content:center; }
+    .score-ring svg { transform:rotate(-90deg); }
+    .score-ring .score-text { position:absolute; text-align:center; }
+    .score-ring .score-num { font-size:2rem; font-weight:800; line-height:1; }
+    .score-ring .score-grade { font-size:.85rem; font-weight:700; }
+    .bar-item { margin-bottom:.6rem; }
+    .bar-item .bar-label { font-size:.78rem; color:#64748b; display:flex; justify-content:space-between; margin-bottom:.2rem; }
+    .bar-fill { height:7px; border-radius:4px; background:#e2e8f0; overflow:hidden; }
+    .bar-fill-inner { height:100%; border-radius:4px; transition:width .6s ease; }
+    .kw-tag { display:inline-block; background:#EFF6FF; color:#1B5FC5; border:1px solid #BFDBFE;
+              font-size:.75rem; padding:.2rem .55rem; border-radius:20px; margin:.15rem; }
+    .trend-bar { display:flex; align-items:flex-end; gap:2px; height:60px; }
+    .trend-bar .tb { flex:1; background:#BFDBFE; border-radius:3px 3px 0 0; min-height:4px; transition:height .4s; }
+    .trend-bar .tb:hover { background:#1B5FC5; }
+    .tab-pill { display:flex; gap:.5rem; margin-bottom:1.2rem; }
+    .tab-pill button { padding:.35rem .9rem; border-radius:20px; border:1.5px solid #e2e8f0;
+                       background:#fff; font-size:.82rem; font-weight:600; color:#64748b; cursor:pointer; transition:all .2s; }
+    .tab-pill button.active { background:#1B5FC5; border-color:#1B5FC5; color:#fff; }
+    .method-tab { display:flex; border-bottom:2px solid #e2e8f0; margin-bottom:1.2rem; }
+    .method-tab button { padding:.5rem 1.1rem; border:none; background:transparent;
+                         font-size:.85rem; font-weight:600; color:#94a3b8; cursor:pointer; border-bottom:2.5px solid transparent; margin-bottom:-2px; }
+    .method-tab button.active { color:#1B5FC5; border-bottom-color:#1B5FC5; }
+    .grade-S { color:#7C3AED; } .grade-A { color:#059669; } .grade-B { color:#D97706; }
+    .grade-C { color:#DC2626; } .grade-D { color:#94a3b8; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a href="../index.html.backup" class="navbar-brand">
+      <div class="brand-icon"><i class="fas fa-city"></i></div>
+      <div class="brand-text">
+        <span class="title">AI 허브</span>
+      </div>
+    </a>
+    <div class="d-none d-lg-flex align-items-center gap-1">
+      <a class="nav-link" href="../index.html.backup">AI 검색</a>
+      <a class="nav-link" href="support.html">지원사업</a>
+      <a class="nav-link active" href="store-analysis.html">점포 분석</a>
+      <a class="nav-link" href="education.html">교육</a>
+      <a class="nav-link" href="marketing.html">홍보</a>
+      <a class="nav-link" href="business-plan.html">사업계획서</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-hero" style="background:linear-gradient(135deg,#92400E,#F59E0B)">
+  <div class="container">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div style="width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <i class="fas fa-store"></i>
+      </div>
+      <div>
+        <h1 class="mb-0">AI 점포 경쟁력 분석</h1>
+        <p class="mb-0">네이버 플레이스 리뷰·별점·키워드 자동 수집 → 디지털 경쟁력 점수 + AI 인사이트</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-content">
+  <div class="container">
+    <div class="row g-4">
+
+      <!-- 입력 영역 -->
+      <div class="col-lg-5">
+        <div class="form-card sticky-top" style="top:80px">
+
+          <div class="method-tab">
+            <button class="active" onclick="switchMethod('url')"><i class="fas fa-link me-1"></i>URL 자동 분석</button>
+            <button onclick="switchMethod('manual')"><i class="fas fa-edit me-1"></i>직접 입력</button>
+          </div>
+
+          <!-- URL 입력 -->
+          <div id="method-url">
+            <p class="text-muted mb-3" style="font-size:.82rem">
+              <i class="fas fa-info-circle me-1 text-primary"></i>
+              네이버 지도(플레이스) 링크를 입력하면 리뷰·별점·키워드를 자동으로 수집해 분석합니다.
+            </p>
+            <div class="mb-3">
+              <label class="form-label">네이버 플레이스 URL <span class="text-danger">*</span></label>
+              <input type="url" class="form-control" id="place_url"
+                placeholder="https://naver.me/xxxxx 또는 map.naver.com/... 링크"
+                onkeydown="if(event.key==='Enter') scrapeAndAnalyze()">
+              <div class="form-text">
+                네이버 지도 앱 → 내 가게 → 공유 → 링크 복사
+              </div>
+            </div>
+            <button class="btn btn-warning w-100 py-2 fw-bold text-dark" onclick="scrapeAndAnalyze()">
+              <i class="fas fa-search-location me-2"></i>자동 분석 시작
+            </button>
+            <p class="text-muted mt-2" style="font-size:.75rem;text-align:center">
+              <i class="fas fa-clock me-1"></i>수집에 20~40초 소요됩니다
+            </p>
+          </div>
+
+          <!-- 직접 입력 -->
+          <div id="method-manual" style="display:none">
+            <div class="mb-3">
+              <label class="form-label">상호명 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="store_name" placeholder="예: 팔달구 된장찌개">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">업종</label>
+              <input type="text" class="form-control" id="store_category" placeholder="예: 한식, 카페, 의류">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">방문자 리뷰 수</label>
+              <input type="number" class="form-control" id="review_count" placeholder="128">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">최근 리뷰 (줄바꿈 구분, 최대 20개)</label>
+              <textarea class="form-control" id="reviews" rows="5"
+                placeholder="음식이 정말 맛있어요.&#10;분위기가 좋고 직원이 친절합니다.&#10;가격 대비 양이 많아요."></textarea>
+            </div>
+            <div class="mb-4">
+              <label class="form-label">주요 키워드 (콤마 구분)</label>
+              <input type="text" class="form-control" id="keywords" placeholder="맛있는, 친절한, 깔끔한, 가성비좋은">
+            </div>
+            <button class="btn btn-warning w-100 py-2 fw-bold text-dark" onclick="manualAnalyze()">
+              <i class="fas fa-magic me-2"></i>AI 분석 시작
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 결과 영역 -->
+      <div class="col-lg-7">
+        <div id="analysis-result">
+          <div class="text-center py-5">
+            <div style="font-size:3rem;margin-bottom:1rem">🏪</div>
+            <h5 class="text-muted">네이버 플레이스 URL을 입력하거나</h5>
+            <p class="text-muted" style="font-size:.88rem">점포 정보를 직접 입력하면<br>디지털 경쟁력 점수와 AI 분석 결과를 받아볼 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer class="footer mt-5">
+  <div class="container">
+    <div class="footer-bottom d-flex justify-content-between">
+      <span>© AI 허브</span>
+      <a href="../index.html.backup" style="color:rgba(255,255,255,.6)">← 메인으로</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/chat-widget.js"></script>
+<script>
+
+function switchMethod(m) {
+  document.getElementById('method-url').style.display    = m === 'url'    ? '' : 'none';
+  document.getElementById('method-manual').style.display = m === 'manual' ? '' : 'none';
+  document.querySelectorAll('.method-tab button').forEach((b, i) => {
+    b.classList.toggle('active', (m === 'url' && i === 0) || (m === 'manual' && i === 1));
+  });
+}
+
+/* ═══════════════════════════════════════════════════════
+   ABSA 대시보드 렌더링
+   ═══════════════════════════════════════════════════════ */
+
+/* ── 4대 KPI 카드 ── */
+function buildKpiCards(absa, store) {
+  const a = absa || {};
+  const absa5 = a.absa || {};
+  const avgAbsa = Object.values(absa5).length
+    ? Math.round(Object.values(absa5).reduce((s, v) => s + (v.score || 0), 0) / Object.values(absa5).length)
+    : null;
+  const viral  = a.viral_health || {};
+  const saveC  = a.save_conversion || {};
+
+  const topKw = (a.keyword_analysis?.top3 || [])[0];
+  const keyScore = topKw ? `"${topKw.keyword}" ${topKw.vs_avg || ''}` : '키워드 수집 중';
+
+  const kpis = [
+    {
+      icon: 'fas fa-brain', color: '#7C3AED', bg: 'rgba(124,58,237,.08)',
+      label: '소비자 인식 (Key)',
+      value: topKw ? topKw.vs_avg || '–' : '–',
+      sub: keyScore,
+    },
+    {
+      icon: 'fas fa-thermometer-half', color: '#DC2626', bg: 'rgba(220,38,38,.08)',
+      label: '진심 온도 (Text)',
+      value: avgAbsa != null ? `${avgAbsa}점` : '–',
+      sub: '5대 속성 평균',
+    },
+    {
+      icon: 'fas fa-bookmark', color: '#0891B2', bg: 'rgba(8,145,178,.08)',
+      label: '미래 자산 (Save)',
+      value: (store.save_count || saveC.save_count) ? `${(store.save_count || saveC.save_count).toLocaleString()}명` : '–',
+      sub: saveC.grade ? `전환등급 ${saveC.grade} · ${saveC.comment || ''}` : '저장 수',
+    },
+    {
+      icon: 'fas fa-blog', color: '#059669', bg: 'rgba(5,150,105,.08)',
+      label: '바이럴 건강도 (Blog)',
+      value: viral.score != null ? `${viral.score}점` : '–',
+      sub: viral.comment || `방문자${viral.visitor_pct || '?'}% / 블로그${viral.blog_pct || '?'}%`,
+    },
+  ];
+
+  return `<div class="row g-2 mb-3">
+    ${kpis.map(k => `
+      <div class="col-6 col-md-3">
+        <div class="p-3 rounded-3 text-center" style="background:${k.bg};border:1px solid ${k.color}22">
+          <i class="${k.icon}" style="color:${k.color};font-size:1.3rem;margin-bottom:.4rem;display:block"></i>
+          <div style="font-size:1.25rem;font-weight:800;color:${k.color}">${k.value}</div>
+          <div style="font-size:.68rem;font-weight:700;color:#475569;margin:.1rem 0">${k.label}</div>
+          <div style="font-size:.67rem;color:#94a3b8">${escHtml(String(k.sub))}</div>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ── 5대 속성 ABSA 바 ── */
+function buildAbsaBars(absa5) {
+  if (!absa5 || !Object.keys(absa5).length) return '';
+  const ATTRS = ['맛','서비스','위생','가격','분위기'];
+  const COLORS = { 맛:'#F59E0B', 서비스:'#3B82F6', 위생:'#10B981', 가격:'#8B5CF6', 분위기:'#EC4899' };
+  const rows = ATTRS.map(attr => {
+    const d = absa5[attr] || {};
+    const sc = typeof d.score === 'number' && isFinite(d.score) ? d.score : 0;
+    const cl = sc >= 80 ? '#059669' : sc >= 60 ? '#D97706' : '#DC2626';
+    return `
+      <div class="mb-2">
+        <div class="d-flex justify-content-between mb-1" style="font-size:.78rem">
+          <span style="font-weight:600;color:#1e293b">${attr}</span>
+          <span style="font-weight:700;color:${cl}">${sc}점</span>
+        </div>
+        <div style="height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${sc}%;background:${COLORS[attr] || '#64748b'};border-radius:4px;transition:width .6s"></div>
+        </div>
+        <div style="font-size:.68rem;color:#94a3b8;margin-top:.2rem">${escHtml(d.summary || '')}</div>
+      </div>`;
+  }).join('');
+  return `
+    <div class="p-3 rounded-3" style="background:#fff;border:1px solid #e2e8f0">
+      <div style="font-size:.8rem;font-weight:700;color:#475569;margin-bottom:.7rem">
+        <i class="fas fa-thermometer-half me-1" style="color:#DC2626"></i>진심 온도 — 5대 속성 감정 분석
+      </div>
+      ${rows}
+    </div>`;
+}
+
+/* ── 키워드 분석 바 ── */
+function buildKeywordBars(kwAnalysis, rawKeywords) {
+  const top3  = kwAnalysis?.top3  || [];
+  const weak3 = kwAnalysis?.weak3 || [];
+
+  if (!top3.length && !rawKeywords?.length) return '';
+
+  const topHtml = top3.length ? top3.map(k => {
+    const pct = k.vs_avg?.replace(/[^0-9+\-]/g,'') || '';
+    const isPos = pct.startsWith('+');
+    return `
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="kw-tag" style="min-width:130px">${escHtml(k.keyword)}</span>
+        ${k.count ? `<span style="font-size:.72rem;color:#64748b">${k.count.toLocaleString()}회</span>` : ''}
+        ${k.vs_avg ? `<span style="font-size:.72rem;font-weight:700;color:${isPos?'#059669':'#DC2626'}">${k.vs_avg}</span>` : ''}
+        <span style="font-size:.68rem;color:#94a3b8;flex:1">${escHtml(k.insight||'')}</span>
+      </div>`;
+  }).join('') : rawKeywords?.slice(0,5).map(k =>
+    `<div class="mb-1"><span class="kw-tag">${escHtml(k)}</span></div>`
+  ).join('');
+
+  const weakHtml = weak3.length ? `
+    <div style="margin-top:.8rem;padding-top:.6rem;border-top:1px solid #f1f5f9">
+      <div style="font-size:.72rem;font-weight:700;color:#DC2626;margin-bottom:.4rem">⚠ 결핍 키워드</div>
+      ${weak3.map(k => `
+        <div style="font-size:.75rem;color:#64748b;margin-bottom:.3rem">
+          <strong>${escHtml(k.keyword)}</strong>: ${escHtml(k.action||k.issue||'')}
+        </div>`).join('')}
+    </div>` : '';
+
+  return `
+    <div class="p-3 rounded-3" style="background:#fff;border:1px solid #e2e8f0">
+      <div style="font-size:.8rem;font-weight:700;color:#475569;margin-bottom:.6rem">
+        <i class="fas fa-tags me-1" style="color:#7C3AED"></i>소비자 인식 — 키워드 분석
+      </div>
+      ${topHtml}
+      ${weakHtml}
+    </div>`;
+}
+
+/* ── 바이럴 건강도 도넛 차트 ── */
+let viralChart = null;
+function buildViralCard(viral, store) {
+  if (!viral) return '';
+  const vPct  = viral.visitor_pct  || Math.round((store.review_count || 0) / Math.max((store.review_count||0)+(store.blog_review_count||0),1)*100);
+  const bPct  = viral.blog_pct    || (100 - vPct);
+  return `
+    <div class="p-3 rounded-3" style="background:#fff;border:1px solid #e2e8f0">
+      <div style="font-size:.8rem;font-weight:700;color:#475569;margin-bottom:.5rem">
+        <i class="fas fa-blog me-1" style="color:#059669"></i>바이럴 건강도
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <canvas id="viral-chart" width="100" height="100"></canvas>
+        <div style="font-size:.76rem;line-height:1.8">
+          <div><span style="color:#3B82F6">●</span> 방문자 리뷰 <strong>${vPct}%</strong> (${(store.review_count||0).toLocaleString()}개)</div>
+          <div><span style="color:#F59E0B">●</span> 블로그 리뷰 <strong>${bPct}%</strong> (${(store.blog_review_count||0).toLocaleString()}개)</div>
+          <div style="margin-top:.4rem;font-size:.7rem;color:#94a3b8">${escHtml(viral.comment||'')}</div>
+          ${viral.ad_detected ? '<div style="font-size:.7rem;color:#DC2626;margin-top:.2rem">⚠ 광고성 리뷰 감지됨</div>' : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderViralChart(viral, store) {
+  const ctx = document.getElementById('viral-chart');
+  if (!ctx) return;
+  if (viralChart) viralChart.destroy();
+  const vPct = viral?.visitor_pct || Math.round((store.review_count||0)/Math.max((store.review_count||0)+(store.blog_review_count||0),1)*100);
+  viralChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [vPct, 100-vPct],
+        backgroundColor: ['#3B82F6', '#F59E0B'],
+        borderWidth: 0,
+      }]
+    },
+    options: { responsive: false, cutout: '65%', plugins: { legend: { display: false } } }
+  });
+}
+
+/* ── 경쟁력 점수 SVG 게이지 ── */
+function buildScoreGauge(score) {
+  const total = score.total || 0;
+  const grade = score.grade || 'D';
+  const bd = score.breakdown || {};
+  const maxVal = { '리뷰수': 40, '키워드건강도': 30, '정보완성도': 20, '바이럴건강도': 10 };
+  const colors = { '리뷰수': '#3B82F6', '키워드건강도': '#7C3AED', '정보완성도': '#8B5CF6', '바이럴건강도': '#059669' };
+
+  const r = 54, cx = 64, cy = 64;
+  const circ = 2 * Math.PI * r;
+  const filled = (total / 100) * circ;
+  const gradeColors = { S: '#7C3AED', A: '#059669', B: '#D97706', C: '#DC2626', D: '#94a3b8' };
+  const gc = gradeColors[grade] || '#94a3b8';
+
+  const bars = Object.entries(bd).map(([label, val]) => {
+    const max = maxVal[label] || 30;
+    const safeVal = (typeof val === 'number' && isFinite(val)) ? val : 0;
+    const pct = max > 0 ? Math.round((safeVal / max) * 100) : 0;
+    return `
+      <div class="bar-item">
+        <div class="bar-label"><span>${label}</span><span>${safeVal}/${max}</span></div>
+        <div class="bar-fill">
+          <div class="bar-fill-inner" style="width:${pct}%;background:${colors[label] || '#64748b'}"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="d-flex align-items-center gap-4 p-3 rounded-3 mb-3"
+         style="background:linear-gradient(135deg,#f8faff,#fff);border:1px solid #e2e8f0">
+      <div class="score-ring" style="flex-shrink:0">
+        <svg width="128" height="128" viewBox="0 0 128 128">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${gc}" stroke-width="10"
+                  stroke-dasharray="${filled} ${circ}" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text">
+          <div class="score-num" style="color:${gc}">${total}</div>
+          <div class="score-grade grade-${grade}" style="color:${gc}">등급 ${grade}</div>
+        </div>
+      </div>
+      <div style="flex:1">${bars}</div>
+    </div>`;
+}
+
+/* ── 키워드 태그 ── */
+function buildKeywords(keywords) {
+  if (!keywords || !keywords.length) return '<span class="text-muted" style="font-size:.82rem">수집된 키워드 없음</span>';
+  return keywords.map(k => `<span class="kw-tag">${escHtml(k)}</span>`).join('');
+}
+
+/* ── 트렌드 바 차트 ── */
+function buildTrend(trend) {
+  if (!trend || !trend.results || !trend.results[0]) return '';
+  const data = trend.results[0].data || [];
+  if (!data.length) return '';
+  const max = Math.max(...data.map(d => d.ratio), 1);
+  const bars = data.slice(-12).map(d => {
+    const h = Math.max(4, Math.round((d.ratio / max) * 58));
+    return `<div class="tb" style="height:${h}px" title="${d.period}: ${d.ratio}점"></div>`;
+  }).join('');
+  const first = data[data.length > 12 ? data.length - 12 : 0].period;
+  const last  = data[data.length - 1].period;
+  return `
+    <div class="mt-3 p-3 rounded-3" style="background:#f8faff;border:1px solid #e2e8f0">
+      <div style="font-size:.8rem;font-weight:700;color:#1B5FC5;margin-bottom:.6rem">
+        <i class="fas fa-chart-line me-1"></i>네이버 검색 트렌드 (${first} ~ ${last})
+      </div>
+      <div class="trend-bar">${bars}</div>
+      <div class="d-flex justify-content-between" style="font-size:.68rem;color:#94a3b8;margin-top:.3rem">
+        <span>${first}</span><span>${last}</span>
+      </div>
+    </div>`;
+}
+
+/* ── 점포 기본 정보 카드 ── */
+function buildStoreCard(store) {
+  const items = [
+    store.category  ? `<span><i class="fas fa-tag me-1 text-warning"></i>${escHtml(store.category)}</span>` : '',
+    store.address   ? `<span><i class="fas fa-map-marker-alt me-1 text-danger"></i>${escHtml(store.address)}</span>` : '',
+    store.phone     ? `<span><i class="fas fa-phone me-1 text-success"></i>${escHtml(store.phone)}</span>` : '',
+    store.review_count ? `<span><i class="fas fa-comment me-1 text-primary"></i>방문자 리뷰 ${store.review_count.toLocaleString()}개</span>` : '',
+    store.blog_review_count ? `<span><i class="fas fa-blog me-1 text-success"></i>블로그 리뷰 ${store.blog_review_count.toLocaleString()}개</span>` : '',
+  ].filter(Boolean).join('');
+
+  return `
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <div>
+        <h5 class="fw-bold mb-1" style="font-size:1.1rem">${escHtml(store.name || '점포')}</h5>
+        <div class="d-flex flex-wrap gap-3" style="font-size:.8rem;color:#64748b">${items}</div>
+      </div>
+      ${store.source_url ? `<a href="${escHtml(store.source_url)}" target="_blank"
+          class="btn btn-sm btn-outline-secondary" style="font-size:.75rem;white-space:nowrap">
+          <i class="fas fa-external-link-alt me-1"></i>플레이스 보기</a>` : ''}
+    </div>`;
+}
+
+/* ── URL 자동 분석 (백그라운드 진단 파이프라인) ── */
+async function scrapeAndAnalyze() {
+  const url = document.getElementById('place_url').value.trim();
+  if (!url) { alert('네이버 플레이스 URL을 입력해주세요.'); return; }
+
+  const resultDiv = document.getElementById('analysis-result');
+  const setMsg = (msg) => {
+    resultDiv.innerHTML = `
+      <div class="text-center py-5">
+        <div class="loading-dots justify-content-center mb-3"><span></span><span></span><span></span></div>
+        <p class="text-muted" style="font-size:.88rem">${msg}</p>
+      </div>`;
+  };
+  setMsg('진단 요청 중...');
+
+  try {
+    const job = await API.runDiagnosis(url, (j) => {
+      if (j.status === 'processing') setMsg('리뷰 수집 및 AI 분석 중...<br><small style="font-size:.75rem">30~60초 소요될 수 있습니다</small>');
+    });
+    renderDiagnosisResult(job.result);
+  } catch (err) {
+    showError(resultDiv, err.message);
+  }
+}
+
+/* ── 진단 결과 렌더링 (OpenAI 구조화 보고서) ── */
+function renderDiagnosisResult(data) {
+  const store  = data.store  || {};
+  const report = data.report || {};
+  const pos    = report.positive_trends    || [];
+  const neg    = report.negative_trends    || [];
+  const score  = report.customer_satisfaction_score ?? null;
+  const acts   = report.action_items       || [];
+
+  const resultDiv = document.getElementById('analysis-result');
+  resultDiv.innerHTML = `
+    <div>
+      ${buildStoreCard(store)}
+
+      ${'' /* 만족도 점수 - 만족도 미사용으로 주석처리
+      ${score !== null ? `
+      <div class="p-3 rounded-3 mb-3" style="background:#f0f7ff;border:1px solid #bfdbfe;text-align:center">
+        <div style="font-size:.75rem;color:#1B5FC5;font-weight:700;margin-bottom:.3rem">고객 만족도 점수</div>
+        <div style="font-size:2.2rem;font-weight:800;color:${score>=70?'#16a34a':score>=50?'#d97706':'#dc2626'}">${score}</div>
+        <div style="font-size:.72rem;color:#64748b">/ 100점 · ${data.review_count || 0}개 리뷰 기반</div>
+      </div>` : ''}
+      */}
+
+      <!-- 긍정/부정 트렌드 -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 h-100" style="background:#f0fdf4;border:1px solid #bbf7d0">
+            <div style="font-size:.78rem;font-weight:700;color:#15803d;margin-bottom:.6rem">
+              <i class="fas fa-thumbs-up me-1"></i>긍정 트렌드
+            </div>
+            ${pos.map(t => `<div style="font-size:.79rem;color:#166534;padding:.25rem 0;border-bottom:1px solid #dcfce7">✓ ${escHtml(t)}</div>`).join('') || '<div style="font-size:.79rem;color:#6b7280">분석된 긍정 사항이 없습니다.</div>'}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 h-100" style="background:#fff7f7;border:1px solid #fecaca">
+            <div style="font-size:.78rem;font-weight:700;color:#dc2626;margin-bottom:.6rem">
+              <i class="fas fa-exclamation-circle me-1"></i>개선 필요 사항
+            </div>
+            ${neg.map(t => `<div style="font-size:.79rem;color:#991b1b;padding:.25rem 0;border-bottom:1px solid #fee2e2">△ ${escHtml(t)}</div>`).join('') || '<div style="font-size:.79rem;color:#6b7280">분석된 개선 사항이 없습니다.</div>'}
+          </div>
+        </div>
+      </div>
+
+      <!-- 즉시 실행 과제 -->
+      ${acts.length ? `
+      <div class="p-3 rounded-3 mb-3" style="background:linear-gradient(135deg,#FFF7ED,#fff);border:1px solid #FED7AA">
+        <div style="font-size:.8rem;font-weight:700;color:#EA580C;margin-bottom:.5rem">
+          <i class="fas fa-bolt me-1"></i>즉시 실행 과제
+        </div>
+        ${acts.map((a,i) => `
+          <div style="font-size:.78rem;color:#374151;padding:.3rem 0;border-bottom:1px solid #FED7AA;display:flex;gap:.5rem">
+            <span style="color:#EA580C;font-weight:700">${i+1}.</span>${escHtml(a)}
+          </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+
+  resultDiv.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ── 직접 입력 분석 ── */
+async function manualAnalyze() {
+  const name = document.getElementById('store_name').value.trim();
+  if (!name) { alert('상호명을 입력해주세요.'); return; }
+
+  const reviewsRaw = document.getElementById('reviews').value.trim();
+  const reviews = reviewsRaw ? reviewsRaw.split('\n').map(r => r.trim()).filter(r => r) : [];
+  const kw = document.getElementById('keywords').value.trim();
+  const keywords = kw ? kw.split(',').map(k => k.trim()).filter(k => k) : [];
+
+  const resultDiv = document.getElementById('analysis-result');
+  showLoading(resultDiv);
+
+  try {
+    const data = await API.analyzeStore({
+      manual_input: {
+        name,
+        category: document.getElementById('store_category').value.trim(),
+        review_count: document.getElementById('review_count').value,
+        reviews,
+        keywords,
+        keyword_counts: []
+      }
+    });
+    resultDiv.innerHTML = `
+      <h6 class="fw-bold mb-3"><i class="fas fa-chart-line me-2" style="color:#F59E0B"></i>AI 점포 분석 결과</h6>
+      ${buildResultCard(data.analysis, data.conversation_id)}`;
+    resultDiv.scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    showError(resultDiv, err.message);
+  }
+}
+
+/* ── 자동 분석 결과 렌더링 ── */
+function renderFullResult(data) {
+  const store  = data.store  || {};
+  const score  = store.score || {};
+  const absa   = data.absa   || {};
+  const absa5  = absa.absa   || {};
+  const kwAnal = absa.keyword_analysis;
+  const viral  = absa.viral_health;
+  const sections = parseAnalysisSections(data.analysis || '');
+
+  const resultDiv = document.getElementById('analysis-result');
+  resultDiv.innerHTML = `
+    <div>
+      <!-- 점포 기본 정보 -->
+      ${buildStoreCard(store)}
+
+      <!-- 4대 KPI 카드 -->
+      ${buildKpiCards(absa, store)}
+
+      <!-- ABSA + 키워드 -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">${buildAbsaBars(absa5)}</div>
+        <div class="col-md-6">${buildKeywordBars(kwAnal, store.keywords)}</div>
+      </div>
+
+      <!-- 디지털 경쟁력 + 바이럴 건강도 -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-7">${buildScoreGauge(score)}</div>
+        <div class="col-md-5">${buildViralCard(viral, store)}</div>
+      </div>
+
+      ${data.trend ? buildTrend(data.trend) : ''}
+
+      <!-- AI 7섹션 분석 -->
+      <div class="mt-3">
+        <div style="font-size:.85rem;font-weight:700;color:#1B5FC5;margin-bottom:.8rem;display:flex;align-items:center;gap:.4rem">
+          <i class="fas fa-robot"></i> AI 심층 분석 보고서
+          <span style="font-size:.72rem;font-weight:400;color:#64748b;margin-left:.3rem">리뷰 ${store.reviews?.length || 0}개 기반</span>
+        </div>
+        ${sections.length > 0 ? buildSectionCards(sections) : `
+          <div class="ai-result">
+            <div class="ai-result-header"><span class="ai-badge">✦ AI 분석 보고서</span></div>
+            <div class="ai-result-body">${renderMarkdown(data.analysis)}</div>
+          </div>`}
+      </div>
+
+      <!-- 즉시 실행 과제 (ABSA priority_actions) -->
+      ${absa.priority_actions?.length ? `
+      <div class="mt-3 p-3 rounded-3" style="background:linear-gradient(135deg,#FFF7ED,#fff);border:1px solid #FED7AA">
+        <div style="font-size:.8rem;font-weight:700;color:#EA580C;margin-bottom:.5rem">
+          <i class="fas fa-bolt me-1"></i>즉시 실행 TOP ${absa.priority_actions.length}
+        </div>
+        ${absa.priority_actions.map((a,i) => `
+          <div style="font-size:.78rem;color:#374151;padding:.3rem 0;border-bottom:1px solid #FED7AA;display:flex;gap:.5rem">
+            <span style="color:#EA580C;font-weight:700">${i+1}.</span>${escHtml(a)}
+          </div>`).join('')}
+      </div>` : ''}
+
+      <!-- 수집된 리뷰 목록 -->
+      ${store.reviews?.length ? `
+      <div class="mt-3 p-3 rounded-3" style="background:#f8faff;border:1px solid #e2e8f0">
+        <div style="font-size:.78rem;font-weight:700;color:#475569;margin-bottom:.5rem;display:flex;justify-content:space-between;align-items:center">
+          <span><i class="fas fa-comment-dots me-1 text-success"></i>수집된 방문자 리뷰 (${store.reviews.length}개)</span>
+          <button onclick="toggleReviews(this)" style="font-size:.72rem;border:none;background:none;color:#1B5FC5;cursor:pointer">펼치기 ▼</button>
+        </div>
+        <div id="review-list" style="display:none;max-height:220px;overflow-y:auto">
+          ${store.reviews.slice(0,50).map((r,i) => `
+            <div style="font-size:.79rem;color:#475569;padding:.35rem 0;border-bottom:1px solid #f1f5f9">
+              <span style="color:#94a3b8;font-size:.7rem;margin-right:.4rem">${i+1}.</span>${escHtml(r)}
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+    </div>`;
+
+  resultDiv.scrollIntoView({ behavior: 'smooth' });
+
+  // Chart.js 도넛 차트 (DOM 삽입 후 초기화)
+  renderViralChart(viral, store);
+}
+
+/* ── AI 분석 텍스트를 섹션별로 파싱 ── */
+function parseAnalysisSections(text) {
+  const sectionDefs = [
+    { key: '고객 인식',   icon: 'fas fa-brain',         color: '#7C3AED' },
+    { key: '강점 및 약점', icon: 'fas fa-balance-scale',  color: '#059669' },
+    { key: '방문 고객',   icon: 'fas fa-users',          color: '#2563EB' },
+    { key: '경쟁 점포',   icon: 'fas fa-store',          color: '#D97706' },
+    { key: '온라인 경쟁력', icon: 'fas fa-mobile-alt',    color: '#0891B2' },
+    { key: '고객 불만',   icon: 'fas fa-exclamation-circle', color: '#DC2626' },
+    { key: '검색 트렌드', icon: 'fas fa-chart-line',      color: '#16A34A' },
+    { key: '즉시 실행',   icon: 'fas fa-bolt',           color: '#EA580C' },
+  ];
+
+  const sections = [];
+  // ## 숫자. 이모지 제목 패턴으로 분리
+  const parts = text.split(/^##\s+/m).filter(p => p.trim());
+
+  for (const part of parts) {
+    const titleEnd = part.indexOf('\n');
+    if (titleEnd < 0) continue;
+    const title = part.substring(0, titleEnd).replace(/^\d+\.\s*/, '').trim();
+    const body  = part.substring(titleEnd).trim();
+
+    const def = sectionDefs.find(d => title.includes(d.key));
+    sections.push({
+      title,
+      body,
+      icon:  def?.icon  || 'fas fa-chart-bar',
+      color: def?.color || '#1B5FC5',
+    });
+  }
+  return sections;
+}
+
+/* ── 섹션 카드 빌더 ── */
+function buildSectionCards(sections) {
+  return sections.map(s => `
+    <div class="mb-3 rounded-3 overflow-hidden" style="border:1px solid #e2e8f0;background:#fff">
+      <div class="d-flex align-items-center gap-2 px-3 py-2"
+           style="background:${s.color}14;border-bottom:1px solid #e2e8f0;cursor:pointer"
+           onclick="toggleSection(this)">
+        <i class="${s.icon}" style="color:${s.color};font-size:.9rem"></i>
+        <span style="font-size:.85rem;font-weight:700;color:#1e293b;flex:1">${escHtml(s.title)}</span>
+        <i class="fas fa-chevron-down" style="color:#94a3b8;font-size:.75rem;transition:transform .2s"></i>
+      </div>
+      <div class="section-body px-3 py-2" style="font-size:.82rem;line-height:1.7;color:#374151">
+        ${renderMarkdown(s.body)}
+      </div>
+    </div>`).join('');
+}
+
+function toggleSection(header) {
+  const body = header.nextElementSibling;
+  const icon = header.querySelector('.fa-chevron-down');
+  const hidden = body.style.display === 'none';
+  body.style.display = hidden ? '' : 'none';
+  if (icon) icon.style.transform = hidden ? 'rotate(180deg)' : '';
+}
+
+function toggleReviews(btn) {
+  const list = document.getElementById('review-list');
+  const show = list.style.display === 'none';
+  list.style.display = show ? '' : 'none';
+  btn.textContent = show ? '접기 ▲' : '펼치기 ▼';
+}
+
+function escHtml(s) {
+  const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML;
+}
+</script>
+</body>
+</html>
